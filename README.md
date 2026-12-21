@@ -14,6 +14,20 @@ This Codex skill traces executable code to reconstruct an explicit state graph w
 
 [Open the demo](https://exec77.github.io/finite-state-model/demo/#overview) in your browser and click **Play** to follow a correction, a recheck and two parallel tasks that must finish before delivery. Hover, focus or tap a block for details. Use ⛶ to keep the overview fixed during playback. For offline use, extract the ZIP and open `demo/index.html`.
 
+## What happens after a failed handoff?
+
+Imagine a service saves a reply with an empty attachment. The sender records success, but the recipient cannot use the file. Every retry reads the same saved reply. Even after the source recovers, nobody requests a fresh copy.
+
+The skill asks Codex to check three things in the executable code.
+
+1. **Acceptance.** Compare what the sender calls success with what the recipient can use. Keep useful partial results and identify who owns each remaining task.
+2. **Recovery.** Trace the same failure twice, then let the cause disappear. Who notices, starts a new attempt and applies the result after a restart or missed notification? If an external effect is uncertain, check how the system reconciles it or prevents duplicates before retrying.
+3. **Evidence.** Trace code branches to the graph and graph edges back to the code. Include real failure loops in the main graph. For each gap, report the shortest reproducible path, what stayed unchanged, who missed the handoff, the source location, a proposed fix and how to verify it.
+
+Two failures can expose a bug. A guarantee for any finite number of failures needs a separate argument about recovery and scheduling. The [audit guide](references/audit.md) explains how to distinguish those assumptions from graph results.
+
+> $finite-state-model Show what happens if the same handoff fails twice and the source recovers before the next check. Trace the work to the recipient and show any remaining gap.
+
 ## Install
 
 To generate new maps, use Python 3.9+ and Graphviz with `dot` on PATH. Node.js with a resolvable `@viz-js/viz` also works. From the extracted directory run:
