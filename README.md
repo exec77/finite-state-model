@@ -1,16 +1,18 @@
 # Finite State Model for Codex
 
+**[▶ Open the interactive demo](https://exec77.github.io/finite-state-model/demo/#overview)**
+
 [Русский](README.ru.md) · [Download ZIP](https://github.com/exec77/finite-state-model/archive/refs/heads/main.zip) · [Example report](demo/report.md)
 
 **Can a workflow run forever even when every loop has an exit?** A photo processor may retry indefinitely while waiting for a signal. A successful trace shows that delivery is possible. It takes a separate check to establish that every permitted path reaches the recipient.
 
 This Codex skill traces executable code to reconstruct an explicit state graph with source references. It checks event coverage, conflicting rules, missing handoffs, safety assertions and progress. It also generates a standalone interactive diagram. The bundled interface, skill instructions and reports are in Russian.
 
-![Photo workflow with a correction path and two parallel tasks](demo/map.svg)
+[![Photo workflow with a correction path and two parallel tasks](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#overview)
 
-## Try the offline demo
+## Try the interactive demo
 
-Extract the ZIP and open [demo/index.html](demo/index.html) locally. Click **Play** to follow a correction, a recheck and two parallel tasks that must finish before delivery. Hover, focus or tap a block for details. Use ⛶ to keep the overview fixed during playback. Only a browser is needed to view the demo.
+[Open the demo](https://exec77.github.io/finite-state-model/demo/#overview) in your browser and click **Play** to follow a correction, a recheck and two parallel tasks that must finish before delivery. Hover, focus or tap a block for details. Use ⛶ to keep the overview fixed during playback. For offline use, extract the ZIP and open `demo/index.html`.
 
 ## Install
 
