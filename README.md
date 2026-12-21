@@ -8,11 +8,16 @@
 
 This Codex skill traces executable code to reconstruct an explicit state graph with source references. It checks event coverage, conflicting rules, missing handoffs, safety assertions and progress. It also generates a standalone interactive diagram. The bundled interface, skill instructions and reports are in Russian.
 
-[![Photo workflow with a correction path and two parallel tasks](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#overview)
+[![Loop rereading the same empty response](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#overview)
 
 ## Try the interactive demo
 
-[Open the demo](https://exec77.github.io/finite-state-model/demo/#overview) in your browser and click **Play** to follow a correction, a recheck and two parallel tasks that must finish before delivery. Hover, focus or tap a block for details. Use ⛶ to keep the overview fixed during playback. For offline use, extract the ZIP and open `demo/index.html`.
+[Open the demo](https://exec77.github.io/finite-state-model/demo/#overview). Both scenarios start with an empty response. The source then recovers.
+
+1. In **До исправления** (before the fix), press **Play**. The service reads the old response three times while the request count stays at one. Playback stops to illustrate a loop that could run forever.
+2. Select **После исправления** (after the fix) and press **Play** again. The service sends a fresh request, checks the second response and saves both the original and the thumbnail to the album.
+
+Hover, focus or tap a block for details. Use ⛶ to keep the overview fixed during playback. For offline use, extract the ZIP and open `demo/index.html`.
 
 ## What happens after a failed handoff?
 
