@@ -1,0 +1,151 @@
+<svg width="1954pt" height="169pt"
+ viewBox="0.00 0.00 1954.00 169.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(30.24 139.24)">
+<polygon fill="white" stroke="none" points="-30.24,30.24 -30.24,-139.24 1924.08,-139.24 1924.08,30.24 -30.24,30.24"/>
+
+<g id="e_open" class="edge">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M131.46,-51C153.89,-51 179.38,-51 203.22,-51"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="202.92,-53.63 210.42,-51 202.92,-48.38 202.92,-53.63"/>
+<text xml:space="preserve" text-anchor="middle" x="171.94" y="-54.6" font-family="Arial" font-size="12.00" fill="#47596a">Принят</text>
+</g>
+
+<g id="edge2" class="edge s_check">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M367.86,-51C379.54,-51 390.81,-51 400.22,-51"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="399.93,-53.63 407.43,-51 399.93,-48.38 399.93,-53.63"/>
+</g>
+
+<g id="e_bad" class="edge">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M439.87,-53.88C455.69,-57.43 484.08,-63.81 512.9,-70.29"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="512.23,-72.83 520.12,-71.91 513.38,-67.71 512.23,-72.83"/>
+<text xml:space="preserve" text-anchor="middle" x="479.58" y="-69.84" font-family="Arial" font-size="12.00" fill="#47596a">Темно</text>
+</g>
+
+<g id="e_good" class="edge">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M442.59,-51C525.22,-51 913.58,-51 1017.06,-51"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="1016.99,-53.63 1024.49,-51 1016.99,-48.38 1016.99,-53.63"/>
+<text xml:space="preserve" text-anchor="middle" x="737.53" y="-54.6" font-family="Arial" font-size="12.00" fill="#47596a">В норме</text>
+</g>
+
+<g id="e_retry" class="edge">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M695.25,-91C719.44,-91 745.69,-91 770,-91"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="769.87,-93.63 777.37,-91 769.87,-88.38 769.87,-93.63"/>
+<text xml:space="preserve" text-anchor="middle" x="737.53" y="-94.6" font-family="Arial" font-size="12.00" fill="#47596a">Повтор</text>
+</g>
+
+<g id="edge7" class="edge s_pair">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M1056.81,-54.23C1066.81,-56.84 1081.84,-60.77 1097.96,-64.98"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="1096.95,-67.43 1104.87,-66.79 1098.28,-62.35 1096.95,-67.43"/>
+</g>
+
+<g id="edge9" class="edge s_pair">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M1056.81,-47.95C1065.93,-45.71 1079.23,-42.43 1093.72,-38.86"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="1094.08,-41.48 1100.74,-37.13 1092.83,-36.38 1094.08,-41.48"/>
+</g>
+
+<g id="e_pass2" class="edge">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M942.85,-73.11C971.26,-66.8 1000.94,-60.21 1020.43,-55.89"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="1020.74,-58.51 1027.49,-54.32 1019.6,-53.38 1020.74,-58.51"/>
+<text xml:space="preserve" text-anchor="middle" x="984.93" y="-71.02" font-family="Arial" font-size="12.00" fill="#47596a">В норме</text>
+</g>
+
+<g id="e_join" class="edge">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M1331.98,-51C1352.66,-51 1390.72,-51 1426.43,-51"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="1426.24,-53.63 1433.74,-51 1426.24,-48.38 1426.24,-53.63"/>
+<text xml:space="preserve" text-anchor="middle" x="1383.92" y="-54.6" font-family="Arial" font-size="12.00" fill="#47596a">Оба готовы</text>
+</g>
+
+<g id="edge8" class="edge s_pair">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M1251.73,-67.37C1266.81,-63.43 1281.6,-59.57 1293.02,-56.59"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="1293.39,-59.2 1299.99,-54.77 1292.07,-54.12 1293.39,-59.2"/>
+</g>
+
+<g id="edge10" class="edge s_pair">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M1256.03,-36.62C1269.38,-39.91 1282.27,-43.09 1292.53,-45.61"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="1291.78,-48.13 1299.69,-47.38 1293.04,-43.03 1291.78,-48.13"/>
+</g>
+
+<g id="e_give" class="edge">
+
+<path fill="none" stroke="#8797a6" stroke-width="1.45" d="M1587.54,-51C1611.61,-51 1638.9,-51 1665.31,-51"/>
+<polygon fill="#8797a6" stroke="#8797a6" stroke-width="1.45" points="1665.3,-53.63 1672.8,-51 1665.3,-48.38 1665.3,-53.63"/>
+<text xml:space="preserve" text-anchor="middle" x="1631.31" y="-54.6" font-family="Arial" font-size="12.00" fill="#47596a">Сверено</text>
+</g>
+
+<g id="instart" class="node s_start">
+
+<path fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" d="M118.94,-69C118.94,-69 12,-69 12,-69 6,-69 0,-63 0,-57 0,-57 0,-45 0,-45 0,-39 6,-33 12,-33 12,-33 118.94,-33 118.94,-33 124.94,-33 130.94,-39 130.94,-45 130.94,-45 130.94,-57 130.94,-57 130.94,-63 124.94,-69 118.94,-69"/>
+<text xml:space="preserve" text-anchor="middle" x="65.47" y="-46.8" font-family="Arial" font-size="14.00" fill="#213343">Принять снимок</text>
+</g>
+
+<g id="incheck" class="node s_check">
+
+<path fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" d="M355.23,-69C355.23,-69 224.95,-69 224.95,-69 218.95,-69 212.95,-63 212.95,-57 212.95,-57 212.95,-45 212.95,-45 212.95,-39 218.95,-33 224.95,-33 224.95,-33 355.23,-33 355.23,-33 361.23,-33 367.23,-39 367.23,-45 367.23,-45 367.23,-57 367.23,-57 367.23,-63 361.23,-69 355.23,-69"/>
+<text xml:space="preserve" text-anchor="middle" x="290.09" y="-46.8" font-family="Arial" font-size="14.00" fill="#213343">Проверить яркость</text>
+</g>
+
+<g id="xcheck" class="node s_check">
+
+<polygon fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" points="426.07,-66.84 410.23,-51 426.07,-35.16 441.91,-51 426.07,-66.84"/>
+<text xml:space="preserve" text-anchor="middle" x="426.07" y="-46.8" font-family="Arial" font-size="14.00" fill="#213343">×</text>
+</g>
+
+<g id="infix" class="node s_fix">
+
+<path fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" d="M682.86,-109C682.86,-109 529.25,-109 529.25,-109 523.25,-109 517.25,-103 517.25,-97 517.25,-97 517.25,-85 517.25,-85 517.25,-79 523.25,-73 529.25,-73 529.25,-73 682.86,-73 682.86,-73 688.86,-73 694.86,-79 694.86,-85 694.86,-85 694.86,-97 694.86,-97 694.86,-103 688.86,-109 682.86,-109"/>
+<text xml:space="preserve" text-anchor="middle" x="606.05" y="-86.8" font-family="Arial" font-size="14.00" fill="#213343">Скорректировать свет</text>
+</g>
+
+<g id="inpair" class="node s_pair">
+
+<polygon fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" points="1043.44,-66.84 1027.6,-51 1043.44,-35.16 1059.28,-51 1043.44,-66.84"/>
+<text xml:space="preserve" text-anchor="middle" x="1043.44" y="-46.8" font-family="Arial" font-size="14.00" fill="#213343">+</text>
+</g>
+
+<g id="inagain" class="node s_again">
+
+<path fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" d="M930.26,-109C930.26,-109 792.2,-109 792.2,-109 786.2,-109 780.2,-103 780.2,-97 780.2,-97 780.2,-85 780.2,-85 780.2,-79 786.2,-73 792.2,-73 792.2,-73 930.26,-73 930.26,-73 936.26,-73 942.26,-79 942.26,-85 942.26,-85 942.26,-97 942.26,-97 942.26,-103 936.26,-109 930.26,-109"/>
+<text xml:space="preserve" text-anchor="middle" x="861.23" y="-86.8" font-family="Arial" font-size="14.00" fill="#213343">Перепроверить свет</text>
+</g>
+
+<g id="outpair" class="node s_pair">
+
+<polygon fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" points="1315.4,-66.84 1299.56,-51 1315.4,-35.16 1331.24,-51 1315.4,-66.84"/>
+<text xml:space="preserve" text-anchor="middle" x="1315.4" y="-46.8" font-family="Arial" font-size="14.00" fill="#213343">+</text>
+</g>
+
+<g id="apair_0" class="node s_pair">
+
+<path fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" d="M1240.67,-104C1240.67,-104 1118.17,-104 1118.17,-104 1112.17,-104 1106.17,-98 1106.17,-92 1106.17,-92 1106.17,-80 1106.17,-80 1106.17,-74 1112.17,-68 1118.17,-68 1118.17,-68 1240.67,-68 1240.67,-68 1246.67,-68 1252.67,-74 1252.67,-80 1252.67,-80 1252.67,-92 1252.67,-92 1252.67,-98 1246.67,-104 1240.67,-104"/>
+<text xml:space="preserve" text-anchor="middle" x="1179.42" y="-81.8" font-family="Arial" font-size="14.00" fill="#213343">Создать оригинал</text>
+</g>
+
+<g id="apair_1" class="node s_pair">
+
+<path fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" d="M1244.56,-36C1244.56,-36 1114.28,-36 1114.28,-36 1108.28,-36 1102.28,-30 1102.28,-24 1102.28,-24 1102.28,-12 1102.28,-12 1102.28,-6 1108.28,0 1114.28,0 1114.28,0 1244.56,0 1244.56,0 1250.56,0 1256.56,-6 1256.56,-12 1256.56,-12 1256.56,-24 1256.56,-24 1256.56,-30 1250.56,-36 1244.56,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="1179.42" y="-13.8" font-family="Arial" font-size="14.00" fill="#213343">Создать миниатюру</text>
+</g>
+
+<g id="insave" class="node s_save">
+
+<path fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" d="M1574.98,-69C1574.98,-69 1448.59,-69 1448.59,-69 1442.59,-69 1436.59,-63 1436.59,-57 1436.59,-57 1436.59,-45 1436.59,-45 1436.59,-39 1442.59,-33 1448.59,-33 1448.59,-33 1574.98,-33 1574.98,-33 1580.98,-33 1586.98,-39 1586.98,-45 1586.98,-45 1586.98,-57 1586.98,-57 1586.98,-63 1580.98,-69 1574.98,-69"/>
+<text xml:space="preserve" text-anchor="middle" x="1511.78" y="-46.8" font-family="Arial" font-size="14.00" fill="#213343">Записать в альбом</text>
+</g>
+
+<g id="inend" class="node s_end">
+
+<ellipse fill="#f8fafc" stroke="#95a3b3" stroke-width="1.35" cx="1784.74" cy="-51" rx="109.09" ry="25.12"/>
+<text xml:space="preserve" text-anchor="middle" x="1784.74" y="-46.8" font-family="Arial" font-size="14.00" fill="#213343">Комплект доступен</text>
+</g>
+</g>
+</svg>

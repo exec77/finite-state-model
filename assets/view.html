@@ -1,0 +1,106 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Карта процесса</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;background:#f3f5f7;color:#192e3d;font:14px system-ui;display:flex;flex-direction:column}
+header,nav,aside,section,#scale{display:flex;align-items:center;gap:8px}header,section{background:white;padding:13px 20px;border-bottom:1px solid #e3e7ea}header,aside{justify-content:space-between;flex-wrap:wrap}
+h1{font-size:17px;margin:0}small{background:#edf1f4;border-radius:6px;padding:4px 7px;font-size:12px}
+button,select{background:white;border:1px solid #d5dde3;color:inherit;border-radius:8px;padding:7px 10px;font:600 14px system-ui;cursor:pointer;min-height:34px}
+button:hover,select:hover{border-color:#788b98}button:disabled{opacity:.45}#play{background:#ffc339;border-color:#efac12;min-width:106px}#play.on{background:#213343;color:white;border-color:#213343}
+#fit.on{background:#fff0c8;border-color:#efac12}section{gap:20px;height:145px;overflow:auto;flex-shrink:0}section>div:first-child{width:37%}
+b{color:#986000}h2{font-size:19px;margin:5px 0}#detail{color:#536575}#progress{flex:1;min-width:0}#scale{gap:4px;align-items:stretch;margin-top:8px;flex-wrap:wrap}
+#scale span{flex:auto;border-top:4px solid #dce3e9;padding-top:6px;font-size:12px;color:#607381}#scale .yes{border-color:#07946c;color:#007454;font-weight:650}#scale .next{border-color:#ffc339;color:#946000}
+aside{padding:9px 16px;font-size:12px;color:#465664}aside div{display:flex;gap:12px;flex-wrap:wrap}
+main{flex:1;min-height:0;overflow:auto;margin:0 10px 10px;border:1px solid #dae1e6;border-radius:12px;background:white;position:relative}
+#paper{display:grid;place-items:center;min-height:100%;width:max-content;min-width:100%}svg{display:block}
+.node{cursor:pointer;outline:none}.node text{font-weight:600}.node :is(path,ellipse,polygon),.edge path{transition:fill .2s,stroke .2s}
+.done :is(path,ellipse,polygon){stroke:#00976b;fill:#dff7ee}.edge.done polygon,.edge.now polygon{fill:#00976b}.edge path{fill:none!important}
+.node.now :is(path,ellipse,polygon){fill:#ffcc47;stroke:#ad7100;stroke-width:2}.edge.now path,.edge.now polygon{stroke:#00976b;stroke-width:2.6}
+.edge.flying path{stroke-dasharray:8 4;animation:move .6s linear infinite}@keyframes move{to{stroke-dashoffset:-24}}
+.node.hot :is(path,ellipse,polygon){stroke:#132b3b;stroke-width:3}.edge.incoming :is(path,polygon){stroke:#007e68;stroke-width:3}.edge.outgoing :is(path,polygon){stroke:#df8300;stroke-width:3}
+#tip{position:fixed;max-height:50dvh;overflow:auto;background:white;width:min(350px,94vw);padding:16px;border:1px solid #dbe1e6;border-radius:14px;box-shadow:0 8px 40px #1233;z-index:3;line-height:1.45;overflow-wrap:anywhere}#tip div+div{margin-top:7px}
+[hidden]{display:none!important}
+@media(max-width:740px){header,aside,section{padding:8px 10px;gap:7px}nav{gap:4px}button,select{padding:5px 7px;font-size:13px}h1{font-size:15px}section{display:block;height:min(175px,32dvh);overflow:auto}section>div:first-child{width:auto}h2{font-size:16px}#detail,#progress{font-size:12px}#progress{margin-top:8px}aside div{gap:5px 10px}aside{font-size:11px}main{margin:0 4px 4px}}
+</style>
+<header><h1><span id="name"></span> <small>Демо</small></h1><select id="mode" aria-label="Режим"></select>
+<nav><button id="prev" aria-label="Предыдущий шаг">‹</button><button id="play"></button><button id="next" aria-label="Следующий шаг">›</button><button id="rate" title="Скорость">1×</button><button id="hide" aria-label="Свернуть или развернуть сводку">⌃</button></nav></header>
+<section id="summary"><div><b id="tag"></b><h2 id="now"></h2><div id="detail"></div></div><div id="progress"><strong id="count"></strong><div id="scale"></div></div></section>
+<aside><div><span style="color:#007454">✓ Пройдено</span><b>● Сейчас</b><span>□ Впереди</span><span>◇× Выбор</span><span>◇+ Параллельно</span><span>◎ Конец</span></div>
+<nav><button id="minus" aria-label="Уменьшить">−</button><button id="fit" title="Уместить всю схему" aria-label="Уместить всю схему">⛶</button><button id="plus" aria-label="Увеличить">+</button></nav></aside>
+<main id="box"><div id="paper"></div></main><div hidden id="tip"></div>
+<script>
+const [data,images]=/*DATA*/, $=id=>document.getElementById(id), box=$('box'),tip=$('tip')
+let narrow=matchMedia("(max-width:740px)"),d,m,svg,i,timer,playing=false,rate=1,fit=location.hash==='#overview',z=1.18,W,H
+function show(s,c){svg.querySelectorAll('.s_'+s).forEach(g=>g.classList.add(c))}
+function clearTip(){tip.hidden=true;svg.querySelectorAll('.hot,.incoming,.outgoing').forEach(g=>g.classList.remove('hot','incoming','outgoing'))}
+function inspect(g,s){
+ clearTip();show(s,'hot')
+ d.active.forEach(k=>{const e=m.edges[k];if(e.src===s)$('e_'+k).classList.add('outgoing');if(e.dst===s)$('e_'+k).classList.add('incoming')})
+ tip.replaceChildren()
+ m.states[s].tip.forEach((v,j)=>{let r=document.createElement('div'),b=document.createElement('b');b.textContent=['G · Цель и описание','I · Вход','C · Ограничения','O · Выход','M · Механизм'][j]+'  ';r.append(b,v);tip.append(r)})
+ tip.hidden=false
+ let a=g.getBoundingClientRect()
+ tip.style.left=Math.max(5,Math.min(innerWidth-tip.offsetWidth-5,a.left))+'px'
+ tip.style.top=Math.max(5,Math.min(innerHeight-tip.offsetHeight-5,a.bottom+10+tip.offsetHeight<innerHeight?a.bottom+10:a.top-tip.offsetHeight-10))+'px'
+}
+function camera(){
+ let nodes=[...svg.querySelectorAll('.node.now')].map(g=>g.getBoundingClientRect())
+ if(fit||!nodes.length)return
+ const b=box.getBoundingClientRect(),mid=(a,c)=>(Math.min(...nodes.map(n=>n[a]))+Math.max(...nodes.map(n=>n[c])))/2
+ box.scrollTo({left:box.scrollLeft+mid('left','right')-b.left-box.clientWidth/2,top:box.scrollTop+mid('top','bottom')-b.top-box.clientHeight/2,behavior:playing?'smooth':'instant'})
+}
+function size(){
+ if(fit)z=Math.min((box.clientWidth-2)/W,(box.clientHeight-2)/H)
+ svg.style.width=W*z+'px';svg.style.height=H*z+'px';$('fit').classList.toggle('on',fit)
+ if(fit)box.scrollTo({left:0,top:0,behavior:'instant'});else camera()
+}
+function badge(g,txt){
+ const a=g.getBBox(),t=document.createElementNS(svg.namespaceURI,'text')
+ t.setAttribute('x',a.x+a.width/2);t.setAttribute('y',a.y-5);t.setAttribute('text-anchor','middle')
+ t.setAttribute('style','font: bold 11px Arial;fill:'+(txt==='✓'?'#007454':'#925500')+';stroke:white;stroke-width:3;paint-order:stroke;pointer-events:none')
+ t.classList.add('badge');t.textContent=txt;g.append(t)
+}
+function render(){
+ clearTip()
+ const s=d.frames[i],n=m.states[s],last=i===m.demo.length
+ svg.querySelectorAll('.badge').forEach(g=>g.remove())
+ svg.querySelectorAll('g').forEach(g=>g.classList.remove('done','now','flying'))
+ for(let j=0;j<i;j++){show(d.frames[j],'done');$('e_'+m.demo[j]).classList.add('done')}
+ show(s,'now')
+ if(i&&playing)$('e_'+m.demo[i-1]).classList.add('flying')
+ svg.querySelectorAll('.node.done,.node.now').forEach(g=>{if(!g.id.startsWith('x')&&!g.id.startsWith('out')&&g.textContent.trim()!=='+')badge(g,g.classList.contains('now')?'Сейчас':'✓')})
+ $('play').disabled=!m.demo.length; $('prev').disabled=!i;$('next').disabled=last
+ $('play').textContent=playing?'Ⅱ Пауза':last?'↻ Повтор':i?'▶ Далее':'▶ Play'
+ $('play').classList.toggle('on',playing)
+ $('tag').textContent=(last?d.note:'Сейчас')+(d.warning?' · есть пробелы':'')+(!d.must.includes(d.frames[0])?' · выдача не гарантирована':'')
+ $('now').textContent=n.actions.join('  +  ')
+ $('detail').textContent=i?m.edges[m.demo[i-1]].effect:m.scope
+ $('count').textContent='Подтверждено этапов '+n.done.length+' из '+m.stages.length
+ $('scale').replaceChildren()
+ for(const a of m.stages){let el=document.createElement('span'),ok=n.done.includes(a);el.className=ok?'yes':a===n.stage?'next':'';el.textContent=(ok?'✓ ':'')+a;$('scale').append(el)}
+ camera()
+}
+function stop(){playing=false;clearTimeout(timer)}
+function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(()=>{i++;if(i===m.demo.length)stop();render();schedule()},1800/rate)}
+function load(j){
+ stop();i=0;d=data[j];m=d.model;$('name').textContent=m.title
+ $('paper').innerHTML=images[j][+narrow.matches];svg=$('paper').firstElementChild;W=svg.viewBox.baseVal.width;H=svg.viewBox.baseVal.height
+ for(const s in m.states)svg.querySelectorAll('.node.s_'+s).forEach(g=>{
+ g.setAttribute('tabindex','0');g.setAttribute('aria-label',m.states[s].actions.join(', '))
+ for(const ev of ['mouseenter','focus','click'])g.addEventListener(ev,()=>inspect(g,s))
+ g.onmouseleave=g.onblur=clearTip
+ })
+ render();size()
+}
+$('mode').hidden=data.length<2;data.forEach((a,j)=>$('mode').add(new Option(a.model.title,j)))
+$('mode').onchange=e=>load(+e.target.value)
+$('play').onclick=()=>{if(playing)stop();else if(m.demo.length){if(i===m.demo.length)i=0;playing=true}render();schedule()}
+$('prev').onclick=()=>{stop();i--;render()};$('next').onclick=()=>{stop();i++;render()}
+$('rate').onclick=()=>{rate=rate===4?.5:rate*2;$('rate').textContent=rate+'×';schedule()}
+$('hide').onclick=()=>{$('summary').hidden=!$('summary').hidden;$('hide').textContent=$('summary').hidden?'⌄':'⌃';size()}
+$('fit').onclick=()=>{fit=true;size()}
+for(const [id,k] of [['plus',1.3],['minus',1/1.3]])$(id).onclick=()=>{const fitBefore=fit;fit=false;z=Math.min(6,Math.max(.005,k>1&&fitBefore?Math.max(.88,z*k):z*k));size()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')clearTip()})
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.node,#tip'))clearTip()})
+narrow.onchange=()=>{let step=i;load(+$("mode").value);i=step;render()};new ResizeObserver(size).observe(box);load(0)
+</script></html>

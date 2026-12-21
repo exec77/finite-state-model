@@ -1,0 +1,408 @@
+[
+  {
+    "title": "Фотоателье",
+    "starts": [
+      "start"
+    ],
+    "states": {
+      "start": {
+        "actions": [
+          "Принять снимок"
+        ],
+        "stage": "Приём",
+        "done": [],
+        "owner": "run",
+        "wake": "следующий вызов next",
+        "owed": [
+          "album"
+        ],
+        "checks": {
+          "Оба файла из одного значения": true
+        },
+        "events": {
+          "step": [
+            "tick"
+          ]
+        },
+        "tip": [
+          "Взять один условный пиксель",
+          "Число 0…255",
+          "Один вызов",
+          "Значение принято",
+          "Генератор run"
+        ]
+      },
+      "check": {
+        "actions": [
+          "Проверить яркость"
+        ],
+        "stage": "Свет",
+        "done": [
+          "Приём"
+        ],
+        "owner": "run",
+        "wake": "следующий вызов next",
+        "owed": [
+          "album"
+        ],
+        "checks": {
+          "Оба файла из одного значения": true
+        },
+        "events": {
+          "step": [
+            "dim",
+            "ok"
+          ]
+        },
+        "tip": [
+          "Выбрать ветку по яркости",
+          "Исходный пиксель",
+          "Порог 128",
+          "Норма или коррекция",
+          "Сравнение pixel с 128"
+        ]
+      },
+      "fix": {
+        "actions": [
+          "Скорректировать свет"
+        ],
+        "stage": "Свет",
+        "done": [
+          "Приём"
+        ],
+        "owner": "run",
+        "wake": "следующий вызов next",
+        "owed": [
+          "album"
+        ],
+        "checks": {
+          "Оба файла из одного значения": true
+        },
+        "events": {
+          "step": [
+            "tick"
+          ]
+        },
+        "tip": [
+          "Подготовить повторную проверку",
+          "Тёмный снимок",
+          "До выпуска файлов",
+          "Яркость 128",
+          "Присваивание pixel"
+        ]
+      },
+      "again": {
+        "actions": [
+          "Перепроверить свет"
+        ],
+        "stage": "Свет",
+        "done": [
+          "Приём"
+        ],
+        "owner": "run",
+        "wake": "следующий вызов next",
+        "owed": [
+          "album"
+        ],
+        "checks": {
+          "Оба файла из одного значения": true
+        },
+        "events": {
+          "step": [
+            "ok"
+          ]
+        },
+        "tip": [
+          "Проверить исправление",
+          "Значение 128",
+          "Порог 128",
+          "Допуск",
+          "Второе сравнение"
+        ]
+      },
+      "pair": {
+        "actions": [
+          "Создать оригинал",
+          "Создать миниатюру"
+        ],
+        "stage": "Файлы",
+        "done": [
+          "Приём",
+          "Свет"
+        ],
+        "owner": "run",
+        "wake": "следующий вызов next",
+        "owed": [
+          "album"
+        ],
+        "checks": {
+          "Оба файла из одного значения": true
+        },
+        "events": {
+          "step": [
+            "tick"
+          ]
+        },
+        "tip": [
+          "Подготовить два файла одной версии",
+          "Проверенная яркость",
+          "Дождаться обоих результатов",
+          "Пара байтовых строк",
+          "Две независимые задачи в пуле"
+        ]
+      },
+      "save": {
+        "actions": [
+          "Записать в альбом"
+        ],
+        "stage": "Выдача",
+        "done": [
+          "Приём",
+          "Свет",
+          "Файлы"
+        ],
+        "owner": "run",
+        "wake": "следующий вызов next",
+        "owed": [
+          "album"
+        ],
+        "checks": {
+          "Оба файла из одного значения": true
+        },
+        "events": {
+          "step": [
+            "tick"
+          ]
+        },
+        "tip": [
+          "Сохранить комплект",
+          "Два файла",
+          "Сверить оба значения",
+          "Запись доступна вызывающему",
+          "Запись и чтение словаря"
+        ]
+      },
+      "end": {
+        "actions": [
+          "Комплект доступен"
+        ],
+        "stage": "",
+        "done": [
+          "Приём",
+          "Свет",
+          "Файлы",
+          "Выдача"
+        ],
+        "owner": "run",
+        "wake": "следующий вызов next",
+        "owed": [],
+        "checks": {
+          "Оба файла из одного значения": true
+        },
+        "events": {},
+        "tip": [
+          "Подтвердить выдачу",
+          "Альбом",
+          "Оба значения совпадают",
+          "Готовая пара",
+          "Проверка assert"
+        ],
+        "terminal": "goal",
+        "receipt": "album['photo'] == parts"
+      }
+    },
+    "edges": {
+      "open": {
+        "src": "start",
+        "dst": "check",
+        "event": "step",
+        "cases": [
+          "tick"
+        ],
+        "priority": 0,
+        "guard": "tick",
+        "label": "Принят",
+        "actor": "run",
+        "action": "Принять снимок",
+        "effect": "Значение принято",
+        "proof": "yield open",
+        "recovery": "Только в памяти, перезапуск вне границы",
+        "handoff": true,
+        "safe": true,
+        "settled": [],
+        "refs": [
+          "example.py:5:5",
+          "example.py:13:32"
+        ]
+      },
+      "good": {
+        "src": "check",
+        "dst": "pair",
+        "event": "step",
+        "cases": [
+          "ok"
+        ],
+        "priority": 0,
+        "guard": "ok",
+        "label": "В норме",
+        "actor": "run",
+        "action": "Проверить яркость",
+        "effect": "Норма или коррекция",
+        "proof": "yield good",
+        "recovery": "Только в памяти, перезапуск вне границы",
+        "handoff": true,
+        "safe": true,
+        "settled": [],
+        "refs": [
+          "example.py:6:6",
+          "example.py:13:32"
+        ]
+      },
+      "bad": {
+        "src": "check",
+        "dst": "fix",
+        "event": "step",
+        "cases": [
+          "dim"
+        ],
+        "priority": 0,
+        "guard": "dim",
+        "label": "Темно",
+        "actor": "run",
+        "action": "Проверить яркость",
+        "effect": "Норма или коррекция",
+        "proof": "yield bad",
+        "recovery": "Только в памяти, перезапуск вне границы",
+        "handoff": true,
+        "safe": true,
+        "settled": [],
+        "refs": [
+          "example.py:7:7",
+          "example.py:13:32"
+        ]
+      },
+      "retry": {
+        "src": "fix",
+        "dst": "again",
+        "event": "step",
+        "cases": [
+          "tick"
+        ],
+        "priority": 0,
+        "guard": "tick",
+        "label": "Повтор",
+        "actor": "run",
+        "action": "Скорректировать свет",
+        "effect": "Яркость 128",
+        "proof": "yield retry",
+        "recovery": "Только в памяти, перезапуск вне границы",
+        "handoff": true,
+        "safe": true,
+        "settled": [],
+        "refs": [
+          "example.py:8:8",
+          "example.py:13:32"
+        ]
+      },
+      "pass2": {
+        "src": "again",
+        "dst": "pair",
+        "event": "step",
+        "cases": [
+          "ok"
+        ],
+        "priority": 0,
+        "guard": "ok",
+        "label": "В норме",
+        "actor": "run",
+        "action": "Перепроверить свет",
+        "effect": "Допуск",
+        "proof": "yield pass2",
+        "recovery": "Только в памяти, перезапуск вне границы",
+        "handoff": true,
+        "safe": true,
+        "settled": [],
+        "refs": [
+          "example.py:9:9",
+          "example.py:13:32"
+        ]
+      },
+      "join": {
+        "src": "pair",
+        "dst": "save",
+        "event": "step",
+        "cases": [
+          "tick"
+        ],
+        "priority": 0,
+        "guard": "tick",
+        "label": "Оба готовы",
+        "actor": "run",
+        "action": "Создать оригинал + Создать миниатюру",
+        "effect": "Пара байтовых строк",
+        "proof": "yield join",
+        "recovery": "Только в памяти, перезапуск вне границы",
+        "handoff": true,
+        "safe": true,
+        "settled": [],
+        "refs": [
+          "example.py:10:10",
+          "example.py:13:32"
+        ]
+      },
+      "give": {
+        "src": "save",
+        "dst": "end",
+        "event": "step",
+        "cases": [
+          "tick"
+        ],
+        "priority": 0,
+        "guard": "tick",
+        "label": "Сверено",
+        "actor": "run",
+        "action": "Записать в альбом",
+        "effect": "Запись доступна вызывающему",
+        "proof": "yield give",
+        "recovery": "Только в памяти, перезапуск вне границы",
+        "handoff": true,
+        "safe": true,
+        "settled": [
+          "album"
+        ],
+        "refs": [
+          "example.py:11:11",
+          "example.py:13:32"
+        ]
+      }
+    },
+    "stages": [
+      "Приём",
+      "Свет",
+      "Файлы",
+      "Выдача"
+    ],
+    "demo": [
+      "open",
+      "bad",
+      "retry",
+      "pass2",
+      "join",
+      "give"
+    ],
+    "version": "example.py · ok · SHA-256 в analysis.json",
+    "scope": "Один пиксель и альбом вызывающего кода",
+    "human": "Передать число от 0 до 255",
+    "goal": "В альбоме доступны оригинал и миниатюра одной версии",
+    "basis": "256 значений, один заказ, до двух задач. Объединение после обоих result().",
+    "coverage": "Один шаг генератора. dim < 128, ok ≥ 128, иначе tick вне проверок. После коррекции возможен только ok.",
+    "limits": "Без сбоев памяти и исключений среды. Вызывающий исчерпывает генератор, обе задачи получают процессор. Словарь без посторонних записей.",
+    "observations": "Статический пример.",
+    "target": "Доступ к обоим файлам",
+    "delta": "См. результаты обхода.",
+    "progress": "Коррекция устанавливает 128, повтор однократный.",
+    "invariants": [
+      "Оба файла из одного значения"
+    ]
+  }
+]

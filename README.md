@@ -1,0 +1,49 @@
+# Finite State Model for Codex
+
+[Русский](README.ru.md) · [Download ZIP](https://github.com/exec77/finite-state-model/archive/refs/heads/main.zip) · [Example report](demo/report.md)
+
+**Can a workflow run forever even when every loop has an exit?** A photo processor may retry indefinitely while waiting for a signal. A successful trace shows that delivery is possible. It takes a separate check to establish that every permitted path reaches the recipient.
+
+This Codex skill traces executable code to reconstruct an explicit state graph with source references. It checks event coverage, conflicting rules, missing handoffs, safety assertions and progress. It also generates a standalone interactive diagram. The bundled interface, skill instructions and reports are in Russian.
+
+![Photo workflow with a correction path and two parallel tasks](demo/map.svg)
+
+## Try the offline demo
+
+Extract the ZIP and open [demo/index.html](demo/index.html) locally. Click **Play** to follow a correction, a recheck and two parallel tasks that must finish before delivery. Hover, focus or tap a block for details. Use ⛶ to keep the overview fixed during playback. Only a browser is needed to view the demo.
+
+## Install
+
+To generate new maps, use Python 3.9+ and Graphviz with `dot` on PATH. Node.js with a resolvable `@viz-js/viz` also works. From the extracted directory run:
+
+```bash
+bash install.sh
+```
+
+The installer creates `finite-state-model` under `$CODEX_HOME/skills` or `~/.codex/skills` and refuses to overwrite an existing installation. Pass a different parent skills directory as the first argument if needed. Without Bash, copy SKILL.md, LICENSE and the agents, assets, references and scripts directories into a folder named finite-state-model under your skills directory.
+
+Open a new Codex conversation in your project and ask:
+
+> $finite-state-model Trace the order workflow from payment to customer access. Check duplicate notifications, a crash after payment and a lost queue message. Show counterexamples and build an interactive map. Keep the project read-only.
+
+## Reproduce the sample
+
+Run from the package root with a fresh output directory:
+
+```bash
+python3 -I scripts/build.py assets/example.json assets output
+```
+
+The [sample code](assets/example.py) and [input model](assets/example.json) describe a small photo workflow. All seven reachable states guarantee delivery under the sample assumptions. The builder reads referenced source files without executing them.
+
+| Output | Contents |
+| --- | --- |
+| index.html, map-1.svg | Interactive map and vector diagram |
+| model.json, transitions.tsv | State graph, transitions and source locations |
+| report.md, analysis.json | Findings, witnesses, graph sets and file hashes |
+
+## Interpret the results
+
+Codex reads the project and builds the [model](references/model.md). The analyzer evaluates the declared finite cases. It computes reachability, then separately checks whether every possible continuation leads to delivery. A legitimate stop without delivery counts separately. Missing events, unverifiable guards and unmodeled dependencies limit what can be inferred about the running system. Use the [audit checklist](references/audit.md) to review those assumptions and inspect generated artifacts for private project details before sharing.
+
+[MIT license](LICENSE)
