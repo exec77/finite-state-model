@@ -1,12 +1,13 @@
 const $=id=>document.getElementById(id), box=$('box'),tip=$('tip')
 const narrow=matchMedia('(max-width:740px)')
-const hashes=['#overview','#recovery','#remark','#refinement']
+const hashes=['#overview','#recovery','#remark','#refinement','#gap']
 let d,m,svg,W,H,i=0,timer,playing=false,rate=1,fit=true,z=1,mode=0
 function show(s,c){svg.querySelectorAll('.s_'+s).forEach(g=>g.classList.add(c))}
 function clearTip(){tip.hidden=true;svg.querySelectorAll('.hot,.incoming,.outgoing').forEach(g=>g.classList.remove('hot','incoming','outgoing'))}
 function inspect(g,s){
  clearTip();show(s,'hot')
- d.active.forEach(k=>{const e=m.edges[k];if(e.src===s)$('e_'+k).classList.add('outgoing');if(e.dst===s)$('e_'+k).classList.add('incoming')})
+ const graph=d.coarse&&i<2?d.coarse:d
+ graph.active.forEach(k=>{const e=graph.model.edges[k];if(e.src===s)$('e_'+k).classList.add('outgoing');if(e.dst===s)$('e_'+k).classList.add('incoming')})
  tip.replaceChildren()
  m.states[s].tip.forEach((v,j)=>{let r=document.createElement('div'),b=document.createElement('b');b.textContent=['G · Цель и описание','I · Вход','C · Ограничения','O · Выход','M · Механизм'][j]+'  ';r.append(b,v);tip.append(r)})
  tip.hidden=false
@@ -27,6 +28,7 @@ function size(){
 }
 // A model change restarts the trace at its entry, without a fictitious edge.
 function lastFrame(){
+  if(d.coarse)return gapStory.length-1
   return d.waves ? d.layers.length+2+d.waves.length : m.demo.length+(d.baseline?d.baseline.length+1:0)
 }
 function render(){
@@ -35,6 +37,7 @@ function render(){
   $('prev').disabled=!i
   $('next').disabled=last
   $('play').textContent=playing?'Ⅱ Пауза':last?'↻ Повтор':i?'▶ Далее':'▶ Play'
+  if(d.coarse)return gapFrame()
   if(d.waves)return proofFrame()
   const boundary=d.baseline ? d.baseline.length+1 : 0
   const before=i<boundary
@@ -98,8 +101,8 @@ function schedule(){
   },1800/rate)
 }
 function draw(){
-  box.classList.toggle('hierarchy',!!d.waves)
-  $('paper').innerHTML=d.waves?proofMap(narrow.matches):images[mode][+narrow.matches]
+  box.classList.toggle('hierarchy',!!(d.waves||d.coarse))
+  $('paper').innerHTML=d.coarse?gapMap(narrow.matches):d.waves?proofMap(narrow.matches):images[mode][+narrow.matches]
   svg=$('paper').firstElementChild
   W=svg.viewBox.baseVal.width
   H=svg.viewBox.baseVal.height

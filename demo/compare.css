@@ -71,3 +71,14 @@ main.hierarchy{flex:1}
 @media(max-width:740px){.proof{font-size:14px}.proof .edge text{font-size:12px}}
 @media(max-width:1020px){footer{flex-wrap:wrap}#scenarios{width:100%}#scenarios button{flex:auto}}
 @media(max-width:490px){#scenarios{display:grid;grid-template-columns:1fr 1fr}#scenarios button{height:28px}section{height:142px}}
+.gap .zone text{font-weight:600;fill:#52697d}
+.gap .edge.flying path{animation-direction:normal}
+.gap.reverse .edge.flying path{animation-direction:reverse}
+.gap .risk rect{fill:#fff1ca;stroke:#ad7100}
+.gap .broken rect{fill:#ffebe5;stroke:#b43e23;stroke-width:2}
+.gap .broken path{stroke:#b43e23;stroke-width:2.5}
+.gap .broken text,.gap #dead text{fill:#a03319;font-weight:650}
+@media(max-width:1150px){footer{flex-wrap:wrap}#scenarios{width:100%}#scenarios button{flex:auto}}
+@media(max-width:600px){#scenarios{display:grid;grid-template-columns:repeat(6,1fr);gap:0}#scenarios button{grid-column:span 2;height:30px;font-size:12px}#scenarios button:nth-child(n+4){grid-column:span 3}}
+.gap .edge text{paint-order:stroke;stroke:white;stroke-width:3px;stroke-linejoin:round}
+@media(min-width:370px) and (max-width:600px){#scenarios button:nth-child(-n+3){font-size:11px;padding:0 1px}}

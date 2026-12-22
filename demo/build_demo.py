@@ -121,7 +121,7 @@ for index, model in enumerate([scenario(False), scenario(True), scenario(False, 
     reports.append(report)
     images.append([builder['svg'](result, mobile) for mobile in (False, True)])
 
-# The last scene animates a proof over all paths, not a single execution.
+# The fourth scene animates a proof over all paths, not a single execution.
 assets = ROOT / 'assets'
 album = json.loads((assets / 'example.json').read_text())[0]
 tree = json.loads((assets / 'refinement.json').read_text())
@@ -142,9 +142,22 @@ data.append(proof)
 reports.append(report)
 images.append([None, None])  # responsive hierarchy drawn by the player
 
+transfer = runpy.run_path(str(HERE / 'gap.py'))['transfer']
+coarse, before_report = builder['analyze'](transfer(False), HERE)
+gap, after_report = builder['analyze'](transfer(True), HERE)
+assert coarse['must'] == coarse['reachable'] and not coarse['issues']
+assert gap['no_path'] == ['lost'] and gap['must'] == ['end', 'sent']
+assert gap['refinement']['counterexamples']['strict']['prefix'] == gap['model']['demo']
+assert gap['refinement']['groups']['Файл']['consistent']
+assert 'start' in gap['can'] and 'start' not in gap['must']
+gap['coarse'] = coarse
+data.append(gap)
+reports.extend([before_report, after_report])
+images.append([None, None])
+
 template = (HERE / 'player.html').read_text()
 template = template.replace('/*CSS*/', (HERE / 'compare.css').read_text())
-template = template.replace('/*JS*/', (HERE / 'proof.js').read_text() + '\n' + (HERE / 'compare.js').read_text())
+template = template.replace('/*JS*/', (HERE / 'gap.js').read_text() + '\n' + (HERE / 'proof.js').read_text() + '\n' + (HERE / 'compare.js').read_text())
 payload = builder['dump']([data, images]).replace('<', r'\u003c')
 (HERE / 'index.html').write_text(template.replace('/*DATA*/', payload))
 (HERE / 'map.svg').write_text(images[2][0])

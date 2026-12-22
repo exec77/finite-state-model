@@ -77,6 +77,17 @@ main.hierarchy{flex:1}
 @media(max-width:740px){.proof{font-size:14px}.proof .edge text{font-size:12px}}
 @media(max-width:1020px){footer{flex-wrap:wrap}#scenarios{width:100%}#scenarios button{flex:auto}}
 @media(max-width:490px){#scenarios{display:grid;grid-template-columns:1fr 1fr}#scenarios button{height:28px}section{height:142px}}
+.gap .zone text{font-weight:600;fill:#52697d}
+.gap .edge.flying path{animation-direction:normal}
+.gap.reverse .edge.flying path{animation-direction:reverse}
+.gap .risk rect{fill:#fff1ca;stroke:#ad7100}
+.gap .broken rect{fill:#ffebe5;stroke:#b43e23;stroke-width:2}
+.gap .broken path{stroke:#b43e23;stroke-width:2.5}
+.gap .broken text,.gap #dead text{fill:#a03319;font-weight:650}
+@media(max-width:1150px){footer{flex-wrap:wrap}#scenarios{width:100%}#scenarios button{flex:auto}}
+@media(max-width:600px){#scenarios{display:grid;grid-template-columns:repeat(6,1fr);gap:0}#scenarios button{grid-column:span 2;height:30px;font-size:12px}#scenarios button:nth-child(n+4){grid-column:span 3}}
+.gap .edge text{paint-order:stroke;stroke:white;stroke-width:3px;stroke-linejoin:round}
+@media(min-width:370px) and (max-width:600px){#scenarios button:nth-child(-n+3){font-size:11px;padding:0 1px}}
 </style>
 <main id="box"><div id="paper"></div></main>
 <div id="tip" hidden></div>
@@ -393,7 +404,7 @@ const [data,images]=[
         "repeat": "reject —repeat→ read —old→ reject"
       },
       "sha256": {
-        "build_demo.py": "4720cd0b20759a45712937f4878e46f9ccd051613d71c93a7515399105ca2885"
+        "build_demo.py": "d6f4e609d31199afe0d00b8bace76a7870d002595b9699dd6009ba1cb53519cb"
       }
     },
     {
@@ -851,7 +862,7 @@ const [data,images]=[
       "witness": {},
       "loops": {},
       "sha256": {
-        "build_demo.py": "4720cd0b20759a45712937f4878e46f9ccd051613d71c93a7515399105ca2885"
+        "build_demo.py": "d6f4e609d31199afe0d00b8bace76a7870d002595b9699dd6009ba1cb53519cb"
       }
     },
     {
@@ -1203,7 +1214,7 @@ const [data,images]=[
         "submit": "prepare —submit→ check —remark→ prepare"
       },
       "sha256": {
-        "build_demo.py": "4720cd0b20759a45712937f4878e46f9ccd051613d71c93a7515399105ca2885"
+        "build_demo.py": "d6f4e609d31199afe0d00b8bace76a7870d002595b9699dd6009ba1cb53519cb"
       },
       "baseline": [
         "submit",
@@ -2166,6 +2177,825 @@ const [data,images]=[
           "start"
         ]
       ]
+    },
+    {
+      "model": {
+        "title": "Скрытый разрыв",
+        "states": {
+          "start": {
+            "actions": [
+              "Заявка принята"
+            ],
+            "done": [
+              "Заявка"
+            ],
+            "stage": "Передача",
+            "events": {
+              "Шаг": [
+                "Записать отметку"
+              ]
+            },
+            "owner": "Сервис",
+            "wake": "Обход ожидающих заявок",
+            "owed": [
+              "файл"
+            ],
+            "checks": {
+              "Выдача только после чтения файла": true
+            },
+            "tip": [
+              "Заявка принята",
+              "Файл готов к отправке",
+              "Одна заявка",
+              "Файл готов к отправке",
+              "Обход ожидающих заявок"
+            ]
+          },
+          "sent": {
+            "actions": [
+              "Файл передан"
+            ],
+            "done": [
+              "Заявка",
+              "Передача"
+            ],
+            "stage": "Доступ",
+            "events": {
+              "Шаг": [
+                "Проверить доступ"
+              ]
+            },
+            "owner": "Сервис",
+            "wake": "Проверка доступа получателя",
+            "owed": [
+              "файл"
+            ],
+            "checks": {
+              "Выдача только после чтения файла": true
+            },
+            "tip": [
+              "Файл передан",
+              "Хранилище приняло файл",
+              "Одна заявка",
+              "Хранилище приняло файл",
+              "Проверка доступа получателя"
+            ]
+          },
+          "end": {
+            "actions": [
+              "Файл доступен"
+            ],
+            "done": [
+              "Заявка",
+              "Передача",
+              "Доступ"
+            ],
+            "stage": "",
+            "events": {},
+            "owner": "Сервис",
+            "wake": "Проверка чтения",
+            "owed": [],
+            "checks": {
+              "Выдача только после чтения файла": true
+            },
+            "tip": [
+              "Файл доступен",
+              "Получатель прочитал файл",
+              "Одна заявка",
+              "Получатель прочитал файл",
+              "Проверка чтения"
+            ],
+            "terminal": "goal",
+            "receipt": "Чтение подтверждено"
+          },
+          "flag": {
+            "actions": [
+              "Отметка записана"
+            ],
+            "done": [
+              "Заявка"
+            ],
+            "stage": "Передача",
+            "events": {
+              "Шаг": [
+                "Без сбоя",
+                "Обрыв и перезапуск"
+              ]
+            },
+            "owner": "Сервис",
+            "wake": "Текущий процесс",
+            "owed": [
+              "файл"
+            ],
+            "checks": {
+              "Выдача только после чтения файла": true
+            },
+            "tip": [
+              "Отметка записана",
+              "В журнале «отправлено», файл ещё у отправителя",
+              "Одна заявка",
+              "В журнале «отправлено», файл ещё у отправителя",
+              "Текущий процесс"
+            ]
+          },
+          "lost": {
+            "actions": [
+              "Отправка пропущена"
+            ],
+            "done": [
+              "Заявка"
+            ],
+            "stage": "Передача",
+            "events": {},
+            "owner": "",
+            "wake": "",
+            "owed": [
+              "файл"
+            ],
+            "checks": {
+              "Выдача только после чтения файла": true
+            },
+            "tip": [
+              "Отправка пропущена",
+              "После перезапуска обход пропускает отмеченную заявку",
+              "Одна заявка",
+              "После перезапуска обход пропускает отмеченную заявку",
+              "Нет механизма продолжения"
+            ]
+          }
+        },
+        "edges": {
+          "mark": {
+            "src": "start",
+            "dst": "flag",
+            "event": "Шаг",
+            "cases": [
+              "Записать отметку"
+            ],
+            "priority": 0,
+            "guard": "Записать отметку",
+            "label": "Записать отметку",
+            "actor": "Сервис",
+            "action": "Записать отметку",
+            "effect": "Запись сохранена до передачи",
+            "proof": "В журнале «отправлено», файл ещё у отправителя",
+            "recovery": "Текущий процесс",
+            "handoff": true,
+            "safe": true,
+            "settled": [],
+            "refs": [
+              "gap.py:31:31"
+            ]
+          },
+          "send": {
+            "src": "flag",
+            "dst": "sent",
+            "event": "Шаг",
+            "cases": [
+              "Без сбоя"
+            ],
+            "priority": 0,
+            "guard": "Без сбоя",
+            "label": "Без сбоя",
+            "actor": "Сервис",
+            "action": "Без сбоя",
+            "effect": "Файл принят хранилищем",
+            "proof": "Хранилище приняло файл",
+            "recovery": "Проверка доступа получателя",
+            "handoff": true,
+            "safe": true,
+            "settled": [],
+            "refs": [
+              "gap.py:32:32"
+            ]
+          },
+          "crash": {
+            "src": "flag",
+            "dst": "lost",
+            "event": "Шаг",
+            "cases": [
+              "Обрыв и перезапуск"
+            ],
+            "priority": 0,
+            "guard": "Обрыв и перезапуск",
+            "label": "Обрыв и перезапуск",
+            "actor": "Сервис",
+            "action": "Обрыв и перезапуск",
+            "effect": "Обход доверяет отметке и пропускает заявку",
+            "proof": "После перезапуска обход пропускает отмеченную заявку",
+            "recovery": "Нет подхвата",
+            "handoff": false,
+            "safe": true,
+            "settled": [],
+            "refs": [
+              "gap.py:33:33"
+            ]
+          },
+          "read": {
+            "src": "sent",
+            "dst": "end",
+            "event": "Шаг",
+            "cases": [
+              "Проверить доступ"
+            ],
+            "priority": 0,
+            "guard": "Проверить доступ",
+            "label": "Проверить доступ",
+            "actor": "Сервис",
+            "action": "Проверить доступ",
+            "effect": "Файл прочитан",
+            "proof": "Получатель прочитал файл",
+            "recovery": "Проверка чтения",
+            "handoff": true,
+            "safe": true,
+            "settled": [
+              "файл"
+            ],
+            "refs": [
+              "gap.py:36:36"
+            ]
+          }
+        },
+        "starts": [
+          "start"
+        ],
+        "stages": [
+          "Заявка",
+          "Передача",
+          "Доступ"
+        ],
+        "invariants": [
+          "Выдача только после чтения файла"
+        ],
+        "demo": [
+          "mark",
+          "crash"
+        ],
+        "version": "Учебная модель · [gap.py](gap.py)",
+        "scope": "Одна принятая заявка",
+        "human": "Запросить файл",
+        "goal": "Получатель прочитал файл",
+        "basis": "Один файл, одна отметка и один возможный обрыв",
+        "coverage": "Оба исхода после записи",
+        "limits": "Принятый файл доступен для чтения. Других отказов нет.",
+        "observations": "Расчёт на учебном графе",
+        "target": "Подтвердить доступ к файлу",
+        "delta": "После перезапуска нужна сверка фактической передачи.",
+        "progress": "Обход не возвращает отмеченные заявки в работу.",
+        "refinement": {
+          "id": "Файл",
+          "entries": [
+            "start"
+          ],
+          "exits": [],
+          "basis": "Получатель прочитал файл",
+          "children": [
+            {
+              "id": "start",
+              "state": "start",
+              "outcomes": {
+                "mark": [
+                  "flag",
+                  "Запись сохранена до передачи"
+                ]
+              },
+              "basis": "Файл готов к отправке"
+            },
+            {
+              "id": "Передача",
+              "entries": [
+                "flag"
+              ],
+              "exits": [
+                "read"
+              ],
+              "basis": "Отметка переживает обрыв",
+              "children": [
+                {
+                  "id": "flag",
+                  "state": "flag",
+                  "outcomes": {
+                    "send": [
+                      "sent",
+                      "Файл принят хранилищем"
+                    ],
+                    "crash": [
+                      "lost",
+                      "Обход доверяет отметке и пропускает заявку"
+                    ]
+                  },
+                  "basis": "В журнале «отправлено», файл ещё у отправителя"
+                },
+                {
+                  "id": "lost",
+                  "state": "lost",
+                  "outcomes": {},
+                  "basis": "После перезапуска обход пропускает отмеченную заявку"
+                },
+                {
+                  "id": "sent",
+                  "state": "sent",
+                  "outcomes": {
+                    "read": [
+                      "end",
+                      "Файл прочитан"
+                    ]
+                  },
+                  "basis": "Хранилище приняло файл"
+                }
+              ]
+            },
+            {
+              "id": "end",
+              "state": "end",
+              "outcomes": {},
+              "basis": "Получатель прочитал файл"
+            }
+          ]
+        }
+      },
+      "refinement": {
+        "groups": {
+          "start": {
+            "parent": "Файл",
+            "entries": [
+              "start"
+            ],
+            "exits": [
+              "mark"
+            ],
+            "size": 1,
+            "consistent": true,
+            "strict": {
+              "certified": [],
+              "graph_verdict": "опровергнуто для части или всех состояний",
+              "no_path": [],
+              "possible_only": [
+                "start"
+              ],
+              "must": [],
+              "entry_rank": {
+                "start": null
+              }
+            },
+            "state": "start"
+          },
+          "flag": {
+            "parent": "Передача",
+            "entries": [
+              "flag"
+            ],
+            "exits": [
+              "crash",
+              "send"
+            ],
+            "size": 1,
+            "consistent": true,
+            "strict": {
+              "certified": [],
+              "graph_verdict": "опровергнуто для части или всех состояний",
+              "no_path": [],
+              "possible_only": [
+                "flag"
+              ],
+              "must": [],
+              "entry_rank": {
+                "flag": null
+              }
+            },
+            "state": "flag"
+          },
+          "lost": {
+            "parent": "Передача",
+            "entries": [
+              "lost"
+            ],
+            "exits": [],
+            "size": 1,
+            "consistent": true,
+            "strict": {
+              "certified": [],
+              "graph_verdict": "опровергнуто для части или всех состояний",
+              "no_path": [
+                "lost"
+              ],
+              "possible_only": [],
+              "must": [],
+              "entry_rank": {
+                "lost": null
+              }
+            },
+            "state": "lost"
+          },
+          "sent": {
+            "parent": "Передача",
+            "entries": [
+              "sent"
+            ],
+            "exits": [
+              "read"
+            ],
+            "size": 1,
+            "consistent": true,
+            "strict": {
+              "certified": [
+                "sent"
+              ],
+              "graph_verdict": "неизбежно",
+              "no_path": [],
+              "possible_only": [],
+              "must": [
+                "sent"
+              ],
+              "entry_rank": {
+                "sent": 1
+              }
+            },
+            "state": "sent"
+          },
+          "Передача": {
+            "parent": "Файл",
+            "entries": [
+              "flag"
+            ],
+            "exits": [
+              "read"
+            ],
+            "size": 3,
+            "consistent": true,
+            "strict": {
+              "certified": [
+                "sent"
+              ],
+              "graph_verdict": "опровергнуто для части или всех состояний",
+              "no_path": [
+                "lost"
+              ],
+              "possible_only": [
+                "flag"
+              ],
+              "must": [
+                "sent"
+              ],
+              "entry_rank": {
+                "flag": null
+              }
+            }
+          },
+          "end": {
+            "parent": "Файл",
+            "entries": [
+              "end"
+            ],
+            "exits": [],
+            "size": 1,
+            "consistent": true,
+            "strict": {
+              "certified": [
+                "end"
+              ],
+              "graph_verdict": "неизбежно",
+              "no_path": [],
+              "possible_only": [],
+              "must": [
+                "end"
+              ],
+              "entry_rank": {
+                "end": 0
+              }
+            },
+            "state": "end"
+          },
+          "Файл": {
+            "parent": null,
+            "entries": [
+              "start"
+            ],
+            "exits": [],
+            "size": 5,
+            "consistent": true,
+            "strict": {
+              "certified": [
+                "end",
+                "sent"
+              ],
+              "graph_verdict": "опровергнуто для части или всех состояний",
+              "no_path": [
+                "lost"
+              ],
+              "possible_only": [
+                "flag",
+                "start"
+              ],
+              "must": [
+                "end",
+                "sent"
+              ],
+              "entry_rank": {
+                "start": null
+              }
+            }
+          }
+        },
+        "gaps": [
+          "Есть нарушения, пробелы или неизвестные условия графа",
+          "Двусторонняя опись отсутствует или неполна"
+        ],
+        "counterexamples": {
+          "strict": {
+            "prefix": [
+              "mark",
+              "crash"
+            ],
+            "state": "lost",
+            "cycle": [],
+            "kind": "тупик"
+          }
+        }
+      },
+      "no_path": [
+        "lost"
+      ],
+      "inventory": null,
+      "rank": {
+        "end": 0,
+        "sent": 1
+      },
+      "drained": [
+        "end",
+        "sent"
+      ],
+      "suffix": {},
+      "frames": [
+        "start",
+        "flag",
+        "lost"
+      ],
+      "note": "Тупик",
+      "warning": true,
+      "active": [
+        "crash",
+        "mark",
+        "read",
+        "send"
+      ],
+      "reachable": [
+        "end",
+        "flag",
+        "lost",
+        "sent",
+        "start"
+      ],
+      "can": [
+        "end",
+        "flag",
+        "sent",
+        "start"
+      ],
+      "must": [
+        "end",
+        "sent"
+      ],
+      "complete": [
+        "end",
+        "sent"
+      ],
+      "issues": [
+        "start —mark→ flag · crash нет подтверждённой передачи",
+        "start —mark→ flag —crash→ lost · тупик",
+        "start —mark→ flag —crash→ lost · нет владельца или пробуждения"
+      ],
+      "unknown": [],
+      "unsafe": [],
+      "witness": {
+        "flag": "start —mark→ flag | flag —crash→ lost · тупик",
+        "lost": "start —mark→ flag —crash→ lost | lost · тупик",
+        "start": "start | start —mark→ flag —crash→ lost · тупик"
+      },
+      "loops": {},
+      "sha256": {
+        "gap.py": "9b38a2a93177a6ffb692032e4a3d43ee10023318a7751ba7dfeed2beb96acdd0"
+      },
+      "coarse": {
+        "model": {
+          "title": "Отправка до раскрытия",
+          "states": {
+            "start": {
+              "actions": [
+                "Заявка принята"
+              ],
+              "done": [
+                "Заявка"
+              ],
+              "stage": "Передача",
+              "events": {
+                "Шаг": [
+                  "Отправить файл"
+                ]
+              },
+              "owner": "Сервис",
+              "wake": "Обход ожидающих заявок",
+              "owed": [
+                "файл"
+              ],
+              "checks": {
+                "Выдача только после чтения файла": true
+              },
+              "tip": [
+                "Заявка принята",
+                "Файл готов к отправке",
+                "Одна заявка",
+                "Файл готов к отправке",
+                "Обход ожидающих заявок"
+              ]
+            },
+            "sent": {
+              "actions": [
+                "Файл передан"
+              ],
+              "done": [
+                "Заявка",
+                "Передача"
+              ],
+              "stage": "Доступ",
+              "events": {
+                "Шаг": [
+                  "Проверить доступ"
+                ]
+              },
+              "owner": "Сервис",
+              "wake": "Проверка доступа получателя",
+              "owed": [
+                "файл"
+              ],
+              "checks": {
+                "Выдача только после чтения файла": true
+              },
+              "tip": [
+                "Файл передан",
+                "Хранилище приняло файл",
+                "Одна заявка",
+                "Хранилище приняло файл",
+                "Проверка доступа получателя"
+              ]
+            },
+            "end": {
+              "actions": [
+                "Файл доступен"
+              ],
+              "done": [
+                "Заявка",
+                "Передача",
+                "Доступ"
+              ],
+              "stage": "",
+              "events": {},
+              "owner": "Сервис",
+              "wake": "Проверка чтения",
+              "owed": [],
+              "checks": {
+                "Выдача только после чтения файла": true
+              },
+              "tip": [
+                "Файл доступен",
+                "Получатель прочитал файл",
+                "Одна заявка",
+                "Получатель прочитал файл",
+                "Проверка чтения"
+              ],
+              "terminal": "goal",
+              "receipt": "Чтение подтверждено"
+            }
+          },
+          "edges": {
+            "dispatch": {
+              "src": "start",
+              "dst": "sent",
+              "event": "Шаг",
+              "cases": [
+                "Отправить файл"
+              ],
+              "priority": 0,
+              "guard": "Отправить файл",
+              "label": "Отправить файл",
+              "actor": "Сервис",
+              "action": "Отправить файл",
+              "effect": "Запись и передача считаются неделимыми",
+              "proof": "Хранилище приняло файл",
+              "recovery": "Проверка доступа получателя",
+              "handoff": true,
+              "safe": true,
+              "settled": [],
+              "refs": [
+                "gap.py:35:35"
+              ]
+            },
+            "read": {
+              "src": "sent",
+              "dst": "end",
+              "event": "Шаг",
+              "cases": [
+                "Проверить доступ"
+              ],
+              "priority": 0,
+              "guard": "Проверить доступ",
+              "label": "Проверить доступ",
+              "actor": "Сервис",
+              "action": "Проверить доступ",
+              "effect": "Файл прочитан",
+              "proof": "Получатель прочитал файл",
+              "recovery": "Проверка чтения",
+              "handoff": true,
+              "safe": true,
+              "settled": [
+                "файл"
+              ],
+              "refs": [
+                "gap.py:36:36"
+              ]
+            }
+          },
+          "starts": [
+            "start"
+          ],
+          "stages": [
+            "Заявка",
+            "Передача",
+            "Доступ"
+          ],
+          "invariants": [
+            "Выдача только после чтения файла"
+          ],
+          "demo": [
+            "dispatch",
+            "read"
+          ],
+          "version": "Учебная модель · [gap.py](gap.py)",
+          "scope": "Одна принятая заявка",
+          "human": "Запросить файл",
+          "goal": "Получатель прочитал файл",
+          "basis": "Один файл, одна отметка и один возможный обрыв",
+          "coverage": "Только неделимая отправка",
+          "limits": "Принятый файл доступен для чтения. Других отказов нет.",
+          "observations": "Расчёт на учебном графе",
+          "target": "Подтвердить доступ к файлу",
+          "delta": "Раскрыть отправку.",
+          "progress": "Два перехода до цели."
+        },
+        "refinement": null,
+        "no_path": [],
+        "inventory": null,
+        "rank": {
+          "end": 0,
+          "sent": 1,
+          "start": 2
+        },
+        "drained": [
+          "end",
+          "sent",
+          "start"
+        ],
+        "suffix": {},
+        "frames": [
+          "start",
+          "sent",
+          "end"
+        ],
+        "note": "Выдача по модели",
+        "warning": false,
+        "active": [
+          "dispatch",
+          "read"
+        ],
+        "reachable": [
+          "end",
+          "sent",
+          "start"
+        ],
+        "can": [
+          "end",
+          "sent",
+          "start"
+        ],
+        "must": [
+          "end",
+          "sent",
+          "start"
+        ],
+        "complete": [
+          "end",
+          "sent",
+          "start"
+        ],
+        "issues": [],
+        "unknown": [],
+        "unsafe": [],
+        "witness": {},
+        "loops": {},
+        "sha256": {
+          "gap.py": "9b38a2a93177a6ffb692032e4a3d43ee10023318a7751ba7dfeed2beb96acdd0"
+        }
+      }
     }
   ],
   [
@@ -2184,9 +3014,94 @@ const [data,images]=[
     [
       null,
       null
+    ],
+    [
+      null,
+      null
     ]
   ]
 ]
+// Two projections. Revealing a branch is an audit step, not a workflow event.
+const gapStory=[
+  ['До раскрытия · Отправка за один шаг','Схема считает запись отметки и передачу файла одной операцией.'],
+  ['Все пути ведут к выдаче','На укрупнённой схеме после отправки остаётся только подтвердить доступ.'],
+  ['↓ Раскрываем отправку','Сервис сначала сохраняет «отправлено». Сам файл в этот момент ещё у отправителя.'],
+  ['Штатный путь','Если работа продолжается, хранилище принимает файл. Получатель может его открыть.'],
+  ['Что, если остановиться здесь?','Вернёмся к моменту между записью и отправкой. При обрыве отметка сохранится.'],
+  ['Обрыв → перезапуск','Обход видит «отправлено» и пропускает заявку. В хранилище файла нет.'],
+  ['Тупик · Нет следующего действия','Сервис снова работает. Никто не сверяет передачу и не ставит заявку в очередь.'],
+  ['↑ Проверяем от результата','Доступ подтверждён. В этой модели все уже принятые хранилищем файлы доходят до получателя.'],
+  ['↑ Проверка остановилась на развилке','Из двух исходов только один ведёт к выдаче. Гарантию нельзя перенести на вход.'],
+  ['Выдача возможна, но не неизбежна','Достаточно одного обрыва. Отметка осталась, файл не передан, автоматического подхвата нет.']
+]
+function gapMap(mobile){
+  const [w,h]=mobile?[370,500]:[1120,382]
+  const pos=mobile?{start:[98,45],flag:[98,167],sent:[98,323],end:[98,455],lost:[280,267]}:
+    {start:[114,124],flag:[414,124],sent:[708,124],end:[1006,124],lost:[414,306]}
+  const labels={start:['Заявка','принята'],flag:['Записано','«отправлено»'],sent:['Файл','передан'],end:['Файл','доступен'],lost:['Отправка','пропущена']}
+  const txt=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle">${t}</text>`
+  const paths=mobile?{
+    dispatch:['M98 76V290',167,202,'Отправить файл'],mark:['M98 76V134',161,97,'Запись'],
+    send:['M98 198V290',142,249,'Без сбоя'],read:['M98 354V422',175,393,'Проверка доступа'],
+    crash:['M174 167H280V234',280,151,'Обрыв']
+  }:{
+    dispatch:['M210 124H610',410,107,'Отправить файл'],mark:['M210 124H316',263,108,'Запись'],
+    send:['M510 124H610',560,108,'Без сбоя'],read:['M804 124H908',856,108,'Проверка'],
+    crash:['M414 160V268',460,218,'Обрыв']
+  }
+  let html=`<svg class="proof gap" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" aria-label="Передача файла до и после раскрытия">
+    <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="context-stroke"/></marker></defs>
+    <g class="zone" id="scope">`+(mobile?
+      '<rect x="4" y="106" width="362" height="272" rx="14"/>'+txt(280,128,'Отправка'):
+      '<rect x="284" y="23" width="552" height="344" rx="18"/>'+txt(560,58,'Отправка'))+'</g>'
+  for(const [k,[path,x,y,label]] of Object.entries(paths)){
+    html+=`<g class="edge" id="e_${k}"><path d="${path}" marker-end="url(#arrow)"/>${txt(x,y,label)}</g>`
+  }
+  const [a,b]=mobile?[76,31]:[96,36]
+  for(const [s,[x,y]] of Object.entries(pos)){
+    html+=`<g class="node s_${s}" id="in${s}"><rect x="${x-a}" y="${y-b}" width="${2*a}" height="${2*b}" rx="10"/>`+
+      txt(x,y-4,labels[s][0])+txt(x,y+17,labels[s][1])+'</g>'
+  }
+  return html+'<g id="dead">'+(mobile?txt(280,322,'Нет выхода'):txt(609,312,'Тупик · нет подхвата'))+'</g></svg>'
+}
+
+function gapFrame(){
+  const coarse=i<2, revealed=i>=5, reverse=i>=7
+  const graph=coarse?d.coarse:d
+  const bad=new Set(m.demo.map(k=>'e_'+k))
+  const visible=(id,yes)=>$(id).style.visibility=yes?'visible':'hidden'
+  visible('scope',!coarse)
+  visible('inflag',!coarse)
+  visible('inlost',revealed)
+  visible('dead',i>=6)
+  const current=['start','end','flag','end','flag','lost','lost','sent','flag','start'][i]
+  for(const s in m.states){
+    const g=$('in'+s)
+    g.classList.toggle('now',s===current&&i!==1&&i!==3&&i!==9)
+    g.classList.toggle('done',i===1||i===3&&s!=='lost'||reverse&&d.must.includes(s))
+    g.classList.toggle('risk',i>=8&&d.can.includes(s)&&!d.must.includes(s))
+    g.classList.toggle('broken',d.no_path.includes(s)&&revealed)
+  }
+  for(const k of Object.keys({...d.coarse.model.edges,...m.edges})){
+    const id='e_'+k,g=$(id)
+    visible(id,graph.active.includes(k)&&(k!=='crash'||revealed))
+    const {src,dst}=graph.model.edges[k]||{}
+    g.classList.toggle('done',i===1||i===3||reverse&&d.must.includes(dst)&&k!=='mark')
+    g.classList.toggle('broken',revealed&&bad.has(id))
+    g.classList.toggle('flying',playing&&(
+      i===1||i===2&&k==='mark'||i===3&&k!=='mark'||i===5&&bad.has(id)||i===7&&k==='read'||i===8&&src==='flag'))
+  }
+  svg.classList.toggle('reverse',reverse)
+  const ratio=(g,k)=>g[k].length+' / '+g.reachable.length
+  $('stats').textContent=coarse?'Неизбежность  '+ratio(graph,'must'):!revealed?'Отправка · два действия':!reverse?'Обнаружен тупик':
+    'Путь есть  '+ratio(d,'can')+'\nНеизбежность  '+ratio(d.coarse,'must')+' → '+ratio(d,'must')
+  const [title,detail]=gapStory[i]
+  $('tag').textContent=title
+  $('tag').className=reverse&&i!==7||i===5||i===6?'blocked':i===1||i===3?'success':''
+  $('detail').textContent=detail
+  camera()
+}
+
 // Fixed coordinates keep the overview stable as successive levels appear.
 function proofMap(mobile){
   const w=mobile?370:1320, h=mobile?555:350
@@ -2286,13 +3201,14 @@ function proofFrame(){
 
 const $=id=>document.getElementById(id), box=$('box'),tip=$('tip')
 const narrow=matchMedia('(max-width:740px)')
-const hashes=['#overview','#recovery','#remark','#refinement']
+const hashes=['#overview','#recovery','#remark','#refinement','#gap']
 let d,m,svg,W,H,i=0,timer,playing=false,rate=1,fit=true,z=1,mode=0
 function show(s,c){svg.querySelectorAll('.s_'+s).forEach(g=>g.classList.add(c))}
 function clearTip(){tip.hidden=true;svg.querySelectorAll('.hot,.incoming,.outgoing').forEach(g=>g.classList.remove('hot','incoming','outgoing'))}
 function inspect(g,s){
  clearTip();show(s,'hot')
- d.active.forEach(k=>{const e=m.edges[k];if(e.src===s)$('e_'+k).classList.add('outgoing');if(e.dst===s)$('e_'+k).classList.add('incoming')})
+ const graph=d.coarse&&i<2?d.coarse:d
+ graph.active.forEach(k=>{const e=graph.model.edges[k];if(e.src===s)$('e_'+k).classList.add('outgoing');if(e.dst===s)$('e_'+k).classList.add('incoming')})
  tip.replaceChildren()
  m.states[s].tip.forEach((v,j)=>{let r=document.createElement('div'),b=document.createElement('b');b.textContent=['G · Цель и описание','I · Вход','C · Ограничения','O · Выход','M · Механизм'][j]+'  ';r.append(b,v);tip.append(r)})
  tip.hidden=false
@@ -2313,6 +3229,7 @@ function size(){
 }
 // A model change restarts the trace at its entry, without a fictitious edge.
 function lastFrame(){
+  if(d.coarse)return gapStory.length-1
   return d.waves ? d.layers.length+2+d.waves.length : m.demo.length+(d.baseline?d.baseline.length+1:0)
 }
 function render(){
@@ -2321,6 +3238,7 @@ function render(){
   $('prev').disabled=!i
   $('next').disabled=last
   $('play').textContent=playing?'Ⅱ Пауза':last?'↻ Повтор':i?'▶ Далее':'▶ Play'
+  if(d.coarse)return gapFrame()
   if(d.waves)return proofFrame()
   const boundary=d.baseline ? d.baseline.length+1 : 0
   const before=i<boundary
@@ -2384,8 +3302,8 @@ function schedule(){
   },1800/rate)
 }
 function draw(){
-  box.classList.toggle('hierarchy',!!d.waves)
-  $('paper').innerHTML=d.waves?proofMap(narrow.matches):images[mode][+narrow.matches]
+  box.classList.toggle('hierarchy',!!(d.waves||d.coarse))
+  $('paper').innerHTML=d.coarse?gapMap(narrow.matches):d.waves?proofMap(narrow.matches):images[mode][+narrow.matches]
   svg=$('paper').firstElementChild
   W=svg.viewBox.baseVal.width
   H=svg.viewBox.baseVal.height

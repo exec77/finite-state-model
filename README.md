@@ -10,12 +10,13 @@ This Codex skill traces executable code to reconstruct an explicit state graph w
 
 [![A review finding sends the result back for revision](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#remark)
 
-## Four scenarios with Play
+## Five scenarios with Play
 
 1. [Before the fix](https://exec77.github.io/finite-state-model/demo/#overview). The source recovers, but the process rereads the same empty response three times. The request count stays at one. Playback stops while the loop could continue forever.
 2. [After the fix](https://exec77.github.io/finite-state-model/demo/#recovery). A new request returns a usable response. Two parallel tasks prepare a file and its description for delivery.
 3. [Review finding](https://exec77.github.io/finite-state-model/demo/#remark). Press **Play**. Initially every review ends in acceptance. Then a single rule returns to the model. A legitimate finding sends the result back for revision. Delivery remains possible from all four states but is inevitable from only two, since revisions can repeat indefinitely. These counts describe graph states, not success probabilities.
 4. [Top-down refinement](https://exec77.github.io/finite-state-model/demo/#refinement). Play expands a photo delivery into individual actions. It then starts at confirmed delivery and works backwards. The brightness check only turns green once both paths are covered. Each number is the maximum remaining transition count under the example’s assumptions.
+5. [Hidden handoff gap](https://exec77.github.io/finite-state-model/demo/#gap). Play splits a file transfer into a status write and the actual send. A crash between them leaves a file marked as sent. On restart the service skips it. The original graph guarantees delivery from all three states. The refined graph guarantees it from only two of five, excluding the entry.
 
 Hover, focus or tap a step for details. Use ⛶ to keep the overview fixed. For offline use, open `demo/index.html` from the extracted archive.
 
