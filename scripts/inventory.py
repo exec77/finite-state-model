@@ -112,5 +112,14 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('files', nargs='+')
+    parser.add_argument('--dependencies', action='store_true',
+                        help='Follow candidate Python imports inside the source root')
     args = parser.parse_args()
+    if args.dependencies:
+        import runpy
+        discover = runpy.run_path(str(Path(__file__).with_name('dependencies.py')))['discover']
+        draft = discover(args.root, args.files)
+        draft['inventory'] = scan(args.root, draft['files'])
+        print(json.dumps(draft, ensure_ascii=False, indent=2))
+        raise SystemExit
     print(json.dumps(scan(args.root.resolve(), args.files), ensure_ascii=False, indent=2))

@@ -65,6 +65,17 @@ Suppose the first review closes item A. The next review closes B but reopens A. 
 - **Delivery and background work.** A recipient may have access while the system is still waiting for a receipt. The analyzer evaluates these guarantees separately. A redirect or a simulated recipient alone cannot establish actual access.
 - **State rank.** For states with inevitable delivery, the rank gives the maximum number of transitions to first delivery. The goal has rank zero. Ranks are recalculated after excluding future failures.
 
+### Who picks up the work after a restart?
+
+A parcel is marked as sent just before the carrier receives it. If the service stops in between, a worker that selects only queued parcels will skip this one. The [boundary checks](references/boundaries.md) let you test that gap using the record the next worker actually reads.
+
+- **External effects.** Check interruptions before sending, after sending, after the effect and after saving the receipt. An unknown outcome calls for reconciliation or evidence that repeating the action is safe.
+- **Recovery filters.** Compare the saved record with each supplied filter and follow matching routes to a new assignment and acceptance. The report separates a known rejection from a missing condition.
+- **Merged decisions.** Follow the same item ID through early feedback, prior groups and withdrawals. Compare the remaining requirements with the assignment the recipient received.
+- **Repeated reviews.** Rotating a parcel can fix its length and violate its width, then bring the original problem back. The analyzer flags reopened obligations in graph cycles. With concrete responses and a proposed measure, it checks whether the measure decreases along the supplied path.
+
+The optional `boundaries` field keeps these findings separate from graph guarantees. `compare.py` shows new and resolved findings even if the graph is unchanged. The agent still has to verify that the filters cover the code and that the responses can actually occur.
+
 ### Draft an inventory and compare models
 
 From the package root, generate a draft for the bundled example without running the analyzed file.
@@ -74,6 +85,8 @@ python3 -I scripts/inventory.py assets example.py > inventory.json
 ```
 
 The command parses only the Python files you list. Review the scope, record observed outcomes, evidence and links to edges, then put the array in the corresponding model’s `inventory` field. Other languages can use the same [inventory format](references/model.md). The agent checks the meaning of conditions and traces actual acceptance in the code.
+
+To follow candidate local imports under the source root, run `python3 -I scripts/inventory.py --dependencies assets example.py > scope.json`. This produces an object with files, imports, calls, assignments and exception handlers. Review the `inventory` array before adding it to the model. Dynamic registration and consumers outside the import chain require a separate search.
 
 In `super().__init__()`, both calls start at the same position. The scanner uses end positions and, if needed, the path through the syntax tree to distinguish them. Existing unique keys stay valid. Review ambiguous links individually. The tree shows whether a loop belongs to an `if` block. Execution still needs separate evidence.
 
@@ -96,9 +109,10 @@ From the package root, run these checks with Python 3.9 or later.
 ```bash
 python3 -I scripts/check_sensitivity.py
 python3 -I scripts/check_refinement.py
+python3 -I scripts/check_boundaries.py
 ```
 
-The script verifies successful delivery with the bundled example. It then models individual failures such as a missing assignment, repeated reads of a stale response, starvation and a recurring defect. It does not need access to your project.
+These offline checks cover delivery, missed assignments, stale responses, refinement and recovery. The [parcel example](assets/locker.py) includes faulty and working variants. Follow the [reproduction steps](references/boundaries.md) to build all six models and compare each pair.
 
 ## Install
 

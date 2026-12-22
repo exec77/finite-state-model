@@ -29,6 +29,17 @@ def compare(before, after):
             result[prefix+'not_comparable'] = missing
 
     differences(before, after)
+    old_check, new_check = before.get('boundaries'), after.get('boundaries')
+    if old_check and new_check:
+        for field in ('findings', 'unknown'):
+            def values(check):
+                return {json.dumps(row, ensure_ascii=False, sort_keys=True)
+                        for row in check[field]}
+            a, b = values(old_check), values(new_check)
+            result['added_boundary_'+field] = [json.loads(v) for v in sorted(b-a)]
+            result['resolved_boundary_'+field] = [json.loads(v) for v in sorted(a-b)]
+    elif bool(old_check) != bool(new_check):
+        result['boundaries_not_comparable'] = True
     left, right = before.get('suffix'), after.get('suffix')
     if left and right:
         differences(left, right, 'conditional_')

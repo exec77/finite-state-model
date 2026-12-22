@@ -257,7 +257,7 @@ def analyze(m,root):
             elif e.get('handoff') is not True:flag(s,k+' передача не установлена',unknown)
             if e.get('safe') is False:flag(s,k+' нарушено ограничение',unsafe,k)
             elif e.get('safe') is not True:flag(s,k+' безопасность не установлена',unknown)
-    witness={}; loops={}
+    witness={}; loops={}; regressions=[]
     for s in sorted(R-must):
         v=s; seen={}; tail=[]
         while v not in seen and adj[v]:
@@ -270,6 +270,11 @@ def analyze(m,root):
             back=walk([t],adj)
             if s in back:
                 loops[k]=route(s,[k]+back[s])
+                # Any obligation removed here must be present again on return.
+                removed = set(N[s]['owed']) - set(N[t]['owed'])
+                if removed:
+                    regressions.append(dict(state=s, prefix=paths[s], cycle=[k]+back[s],
+                                            reopened=sorted(removed)))
     for s in sorted(pending & must):
         for t,k in adj[s]:
             back=walk([t],adj)
@@ -303,6 +308,12 @@ def analyze(m,root):
         ('Контрпримеры по состояниям',witness.values()),('Возвраты по рёбрам',loops.values()),
         ('Вытесненные правила',sorted(E.keys()-active)),('Основания выхода и ожидания',[m['progress']])]:
         lines+=['## '+title,'\n'.join('- '+i for i in items) or 'Нет.']
+    if regressions:
+        lines += ['## Возвращение обязательств в графе',
+                  'Проверьте допустимость ответов, возврат того же ID и основание прогресса по коду.']
+        for item in regressions:
+            lines.append(path(item['state'])+' · '+route(item['state'],item['cycle'])+
+                         ' · возвращены '+str(item['reopened']))
     suffix, extra = suffix_analysis(m.get('exclude_future', {}), R, adj, goals, stops, active, path, paths)
     lines += extra
     def verdict(failed, uncertain=False):
@@ -331,6 +342,8 @@ def analyze(m,root):
         lines += ['## Независимая опись · '+str(m['version']),
                   f"Точек — {inventory['points']}, с пробелами трассы — {len(inventory['gaps'])}.",
                   'Классы — '+str(inventory['categories']),
+                  'Точки с неизвестной оценкой — '+str(sum(r.get('category','unknown')=='unknown' for r in m['inventory']))+
+                  '. Синтаксическая опись не подтверждает применение результата.',
                   'Без связи с графом — '+str(inventory['unmapped']),
                   'Рёбра без обратной связи — '+str(inventory['unlinked']),
                   'Неполные описания — '+str(inventory['incomplete'])]
@@ -360,6 +373,27 @@ def analyze(m,root):
         refinement, details = audit(m, adj, paths, stops, dict(can=can, must=must, rank=rank),
                                     suffix, inventory, bool(issues or unsafe or unknown))
         lines += details
+    boundaries = None
+    if 'boundaries' in m:
+        review = runpy.run_path(str(HERE/'boundaries.py'))['review']
+        boundaries = review(m, paths, active, evidence)
+        lines += ['## Смысловая сверка по разметке агента',
+                  'Проверено записей — '+str(len(boundaries['checks']))+
+                  '. Обоснования и полноту фильтров сверяет аналитик. Расчёт графа выше выполнен независимо.']
+        for row in boundaries['checks']:
+            if 'matched' in row:
+                detail = row['state']+' · '+row['status']+' · отобрали '+str(row['matched'])
+            elif 'sources' in row:
+                detail = ('источники '+str(row['sources'])+' · сняты '+str(row['withdrawn'])+
+                          ' · ожидались '+str(row['expected'])+' · переданы '+str(row['assigned']))
+            else:
+                detail = (' → '.join(row['states'])+' · открыты повторно '+str(row['reopened'])+
+                          ' · мера убывает на пути — '+('да' if row['decreasing'] else 'не установлено'))
+            lines.append(row['case']+' · '+detail)
+        for key, title in [('findings','Расхождение'), ('unknown','Не установлено')]:
+            for row in boundaries[key]:
+                where = path(row['state']) if row['state'] in paths else 'нет пути в разметке'
+                lines.append(' · '.join([title, row['case'], where, row['reason']]))
     v=m.get('demoStart',starts[0]); check(v in starts,'demoStart')
     trace=m['demo']; frames=[v]
     for k in trace:
@@ -368,7 +402,8 @@ def analyze(m,root):
     check(v in goals|stops or not adj[v] or v in frames[:-1],'Незавершённый Play')
     note=('Выдача по модели' if v in goals else 'Выдача не подтверждена' if v in declared else 'Без выдачи' if v in stops else 'Цикл' if adj[v] else 'Тупик')
     check(all(isinstance(a,str) and a.strip() for n in N.values() for a in n['actions']),'Пустое действие')
-    return dict(model=m,refinement=refinement,no_path=sorted(R-can),inventory=inventory,rank=rank,drained=sorted(drained),suffix=suffix,frames=frames,note=note,warning=bool(issues or unknown or unsafe or mismatch or (refinement and refinement["gaps"])),
+    boundary_warning = boundaries and (boundaries['findings'] or boundaries['unknown'])
+    return dict(model=m,regressions=regressions,boundaries=boundaries,refinement=refinement,no_path=sorted(R-can),inventory=inventory,rank=rank,drained=sorted(drained),suffix=suffix,frames=frames,note=note,warning=bool(boundary_warning or issues or unknown or unsafe or mismatch or (refinement and refinement["gaps"])),
         active=sorted(active),reachable=sorted(R),can=sorted(can),must=sorted(must),complete=sorted(closed),
         issues=issues,unknown=unknown,unsafe=unsafe,witness=witness,loops=loops,sha256=hashes), '\n\n'.join(lines)
 
@@ -442,4 +477,8 @@ if __name__=='__main__':
                 w.writerow([cell(d['model']['title']),k,k in d['active']]+[cell(e.get(c,'')) for c in cols])
     template=(HERE.parent/'assets/view.html').read_text(encoding='utf8')
     write('index.html',template.replace('/*DATA*/',dump([result,svgs]).replace('<',r'\u003c')))
-    for d in result:print(d['model']['title'],{k:len(d[k]) for k in ('reachable','can','must','issues','unsafe','unknown')})
+    for d in result:
+        totals = {k:len(d[k]) for k in ('reachable','can','must','issues','unsafe','unknown')}
+        if d['boundaries']:
+            totals.update({'boundary_'+k:len(v) for k,v in d['boundaries'].items()})
+        print(d['model']['title'],totals)
