@@ -1,6 +1,7 @@
 """Compare an independently prepared checklist with annotations before graph analysis."""
 from collections import defaultdict
 import argparse
+import runpy
 import json
 from pathlib import Path
 
@@ -14,6 +15,9 @@ def handler_plan(rows):
 
 
 def check_plan(model, independent=None):
+    source = independent if isinstance(independent,dict) else {}
+    if source:
+        independent = source['inventory']
     spec = model.get('boundaries', {})
     expected = model.get('audit_plan', [])
     actual = defaultdict(list)
@@ -43,6 +47,13 @@ def check_plan(model, independent=None):
         seen.add(key)
         if not entry.get('refs'):
             gap('нет привязки плана к коду')
+        if 'open' in entry:
+            if (not isinstance(entry['open'], str) or not entry['open'].strip()
+                    or entry.get('exclude') or actual.get(key)):
+                gap('открытая граница не определена или противоречит разметке')
+            else:
+                gaps.append(label+' · открытая граница · '+entry['open'])
+            continue
         if entry.get('exclude') is True:
             if not str(entry.get('basis') or '').strip() or not entry.get('refs') or actual.get(key):
                 gap('исключение без основания или конфликт с разметкой')
@@ -96,18 +107,17 @@ def check_plan(model, independent=None):
         gaps.append(' / '.join(filter(None,key))+' · разметка вне плана')
     if not expected:
         gaps.append('нет независимого перечня проверок')
-    return dict(planned=len(expected), handlers=len(handlers), excluded=excluded,
+    followup = runpy.run_path(str(Path(__file__).with_name('followup.py')))
+    cases = followup['outline'](model, handlers, source)
+    return dict(followup=cases, readers=source.get('readers',{}), planned=len(expected), handlers=len(handlers), excluded=excluded,
                 incomplete=[list(k) for k in sorted(incomplete)], gaps=gaps)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('model', type=Path)
-    parser.add_argument('--scan', type=Path, help='Independent inventory or dependency scan')
+    parser.add_argument('--scan', action='append', help='Independent inventory or dependency scan')
     args = parser.parse_args()
-    source = None
-    if args.scan:
-        draft = json.loads(args.scan.read_text(encoding='utf8'))
-        source = draft['inventory'] if isinstance(draft, dict) else draft
+    source = runpy.run_path(str(Path(__file__).with_name('followup.py')))['load_scans'](args.scan)
     models = json.loads(args.model.read_text(encoding='utf8'))
     print(json.dumps([check_plan(m, source) for m in models], ensure_ascii=False, indent=2))

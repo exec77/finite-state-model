@@ -1,11 +1,14 @@
 """Static local import closure and review candidates. Never import project code."""
 import ast
-from collections import deque
+from collections import deque, defaultdict
+import runpy
 from pathlib import Path
 
 
 def discover(root, files):
     root = root.resolve()
+    signals = runpy.run_path(str(Path(__file__).with_name('signals.py')))
+    writes, reads = {}, defaultdict(set)
     todo = deque(files)
     visited, imports, candidates = set(), [], []
 
@@ -29,6 +32,7 @@ def discover(root, files):
             continue
         visited.add(name)
         tree = ast.parse(path.read_bytes(), filename=name)
+        signals['collect'](tree, name, writes, reads)
         package = list(Path(name).parent.parts)
         for node in ast.walk(tree):
             if isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -70,4 +74,5 @@ def discover(root, files):
                     if isinstance(child, ast.AST):
                         walk(child, scope, handler, f'{location}.{field}[{j}]')
         walk(tree, [], None, 'Module')
-    return dict(files=sorted(visited), imports=imports, candidates=candidates)
+    return dict(files=sorted(visited), imports=imports, candidates=candidates,
+                signals=signals['index'](writes, reads))

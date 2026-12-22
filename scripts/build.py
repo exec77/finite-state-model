@@ -124,7 +124,7 @@ def suffix_analysis(cuts, region, adj, goals, stops, active, path, paths):
                 rank=rank, blocked=blocked, restore=changes), lines
 
 
-def analyze(m,root):
+def analyze(m,root,source=None):
     N=m['states']; E=m['edges']; starts=m['starts']
     check(starts and set(starts)<=N.keys(),'Проверьте входы')
     check(all(re.fullmatch('[a-zA-Z][a-zA-Z0-9_]*',s) for s in [*N,*E]),'ID')
@@ -178,11 +178,11 @@ def analyze(m,root):
         review = runpy.run_path(str(HERE/'inventory.py'))['review']
         inventory = review(m['inventory'], active, evidence)
     preflight = None
-    if 'audit_plan' in m:
-        for item in m['audit_plan']:
+    if 'audit_plan' in m or source is not None:
+        for item in m.get('audit_plan', []):
             for ref in item.get('refs', []):
                 evidence(ref)
-        preflight = runpy.run_path(str(HERE/'preflight.py'))['check_plan'](m)
+        preflight = runpy.run_path(str(HERE/'preflight.py'))['check_plan'](m, source)
     declared={s for s in R if N[s].get('terminal')=='goal' or N[s].get('delivered') is True}
     def same_version(s):
         versions = N[s].get('delivery_versions')
@@ -299,7 +299,9 @@ def analyze(m,root):
         lines += ['## Охват до расчёта',
                   f"Проверок в плане — {preflight['planned']}. Обработчиков в описи — {preflight['handlers']}.",
                   'Обоснованные по разметке исключения — '+str(preflight['excluded'])]
-        lines.extend('Не установлено · '+gap for gap in preflight['gaps'])
+        lines.extend('Не установлено · '+gap for gap in preflight['gaps'][:20])
+        if len(preflight['gaps'])>20:
+            lines.append('Показаны первые 20 из '+str(len(preflight['gaps']))+' · все ключи в analysis.json → preflight.gaps')
     elif 'boundaries' in m:
         lines.append('Независимый план проверок не задан. Охват смысловой разметки не установлен.')
     lines+=['## Проверка конечного графа',
@@ -390,6 +392,23 @@ def analyze(m,root):
     if 'boundaries' in m or preflight is not None:
         review = runpy.run_path(str(HERE/'boundaries.py'))['review']
         boundaries = review(m, paths, active, evidence, preflight)
+        if preflight is not None:
+            runpy.run_path(str(HERE/'followup.py'))['finish'](preflight, boundaries)
+            titles = dict(unreviewed='Вне плана',incomplete='Не хватает данных',open='Открытый вопрос',
+                          excluded='Исключено по основанию',blocked='Обнаружен разрыв',
+                          traced='Действие прослежено',unknown='Не установлено')
+            summary = ', '.join(titles[k]+' — '+str(v) for k,v in preflight['summary'].items())
+            lines += ['## Проверка продолжения работы', summary or 'Нет цепочек для сверки.',
+                      'Совпадения имён полей требуют сверки с кодом. См. followup.json.']
+            for row in boundaries['continuations']:
+                s = row['state']
+                calc = suffix or dict(can=can, must=must, drained=drained)
+                row['progress'] = dict(can=s in calc['can'], must=s in calc['must'],
+                                       drained=s in calc['drained'], conditional=bool(suffix))
+                lines.append(row['case']+' · '+titles[row['status']]+' · '+row['detail']+
+                             (' · после исключений' if suffix else ' · строгий граф')+
+                             ' · путь / неизбежность / завершение — '+
+                             ' / '.join('да' if row['progress'][f] else 'нет' for f in ('can','must','drained')))
         lines += ['## Смысловая сверка по разметке агента',
                   'Проверено записей — '+str(len(boundaries['checks']))+
                   '. Обоснования и полноту фильтров сверяет аналитик. Расчёт графа выше выполнен независимо.']
@@ -468,16 +487,27 @@ def unique(pairs):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     for arg in ('model','root','out'):parser.add_argument(arg,type=Path)
+    parser.add_argument('--scan',action='append',help='Independent scope JSON or prefix=scope.json')
     opt=parser.parse_args()
+    source=runpy.run_path(str(HERE/'followup.py'))['load_scans'](opt.scan)
     models=json.loads(opt.model.read_text(encoding='utf8'),object_pairs_hook=unique)
     check(isinstance(models,list) and models,'Ожидается список режимов')
     check(len({m['title'] for m in models})==len(models),'Повтор режима')
     result=[];reports=[];svgs=[]
     for m in models:
-        d,r=analyze(m,opt.root.resolve())
+        d,r=analyze(m,opt.root.resolve(),source)
         result.append(d);reports.append(r);svgs.append([svg(d),svg(d,True)])
     out=opt.out;out.mkdir(parents=True,exist_ok=False)
     def write(name,x):(out/name).write_text(x,encoding='utf8')
+    if any(d['preflight'] for d in result):
+        work=[]
+        for d in result:
+            if d['preflight']:
+                plan=d['preflight']
+                work.append(dict(title=d['model']['title'], summary=plan['summary'],
+                                 followup=plan.pop('followup'), readers=plan.pop('readers'),
+                                 continuations=d['boundaries']['continuations']))
+        write('followup.json',dump(work))
     write('model.json',dump(models));write('analysis.json',dump(result))
     write('report.md','\n\n---\n\n'.join(reports))
     for j,x in enumerate(svgs):write(f'map-{j+1}.svg',x[0])

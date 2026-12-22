@@ -123,6 +123,25 @@ Read `gaps` in each result. A missing match needs investigation. A clean list on
 - **Content at delivery.** Compare the intended action with the one each artifact actually describes, including paths that bypass correction. In the [library example](assets/library.py), an instruction can say “return” instead of “collect” despite matching IDs and versions.
 - **Repeated failures.** Check each release variant after recovery options run out. When permission and availability return, trace whether an identical failure blocks a fresh request and who still owns the correction.
 
+### Follow a warning through to the next assignment
+
+An interrupted job has already started, so the intake worker skips it. The review worker only accepts completed jobs. Both workers are running, yet neither picks up the record. The [dispatch example](assets/dispatch.py) shows how adding a recovery filter changes the outcome.
+
+Pass the same `--scan` arguments to `preflight.py` and `build.py`. You can combine scans from several source roots. The Python scanner suggests readers of fields written in exception handlers. The agent checks that those readers actually see the saved record.
+
+With a plan or an external scan, the builder writes `followup.json`. It links each reviewed warning to the saved fields, reasons for rejection, owner, wake-up source and evidence of a new assignment. It keeps open questions and justified exclusions separate. A matching field name alone cannot establish a handoff.
+
+```bash
+T=$(mktemp -d)
+python3 -I scripts/check_followup.py --examples "$T/input"
+for v in before after; do
+  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json"
+done
+python3 -I scripts/compare.py "$T/before/analysis.json" "$T/after/analysis.json"
+```
+
+Check `followup_changes` for the two records that move from `blocked` to `traced`. The [follow-up guide](references/followup.md) also explains how to distinguish a pending receipt from a final refusal, preserve existing obligations after temporary failures stop, and check background cleanup without another request.
+
 ### Run the sensitivity checks
 
 From the package root, run these checks with Python 3.9 or later.
@@ -132,6 +151,7 @@ python3 -I scripts/check_sensitivity.py
 python3 -I scripts/check_refinement.py
 python3 -I scripts/check_boundaries.py
 python3 -I scripts/check_preflight.py
+python3 -I scripts/check_followup.py
 ```
 
 These offline checks cover delivery, missed assignments, stale responses, refinement and recovery. The [parcel example](assets/locker.py) includes faulty and working variants. Follow the [reproduction steps](references/boundaries.md) to build all six models and compare each pair.

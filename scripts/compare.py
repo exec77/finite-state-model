@@ -40,6 +40,16 @@ def compare(before, after):
             result['resolved_boundary_'+field] = [json.loads(v) for v in sorted(a-b)]
     elif bool(old_check) != bool(new_check):
         result['boundaries_not_comparable'] = True
+    def ledger(data):
+        rows = (data.get('preflight') or {}).get('dispositions')
+        if rows is not None:
+            return {tuple(row[:3]):row[3] for row in rows}
+    previous, current = ledger(before), ledger(after)
+    if previous is not None and current is not None:
+        result['followup_changes'] = [dict(key=list(k),before=previous.get(k),after=current.get(k))
+            for k in sorted(previous.keys() | current.keys()) if previous.get(k)!=current.get(k)]
+    elif (previous is None) != (current is None):
+        result['followup_not_comparable'] = True
     left, right = before.get('suffix'), after.get('suffix')
     if left and right:
         differences(left, right, 'conditional_')

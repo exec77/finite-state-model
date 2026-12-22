@@ -15,11 +15,14 @@ def review(model, paths, active, evidence, preflight=None):
     def name(row):
         return ' / '.join(filter(None, [row['id'], row.get('variant')]))
     states, edges = model['states'], model['edges']
-    missing, findings, checks = [], [], []
+    missing, findings, checks, continuations = [], [], [], []
+    cuts = set(model.get('exclude_future', {}))
     def note(bag, label, text, s=None):
         bag.append(dict(case=label, reason=text, state=s, prefix=paths.get(s)))
     if preflight:
-        for gap in preflight['gaps']:
+        if len(preflight['gaps'])>30:
+            note(missing,'охват','Всего пробелов '+str(len(preflight['gaps']))+' · см. preflight.gaps')
+        for gap in preflight['gaps'][:30]:
             note(missing, 'охват', gap)
     def refs(row, label):
         if not row.get('refs'):
@@ -41,7 +44,34 @@ def review(model, paths, active, evidence, preflight=None):
     def unverified(kind, row):
         return preflight and [kind, row['id'], row.get('variant', '')] in preflight['incomplete']
 
-    def restart(label, row, status, incomplete):
+    def record_result(kind, item, row, label, s, inputs, actions, before, detail):
+        owner, wake = states[s].get('owner'), states[s].get('wake')
+        if not owner or not wake:
+            note(missing, label, 'не установлен владелец или источник продолжения', s)
+        if row.get('independent_wake') is False:
+            note(missing, label, 'нужен контроль без соседней работы', s)
+        debt = row.get('debt')
+        if debt and debt not in states[s]['owed'] + states[s].get('background', []):
+            note(findings, label, 'утрачена обязанность '+debt, s)
+        for action in actions:
+            if set(action.get('path') or []) & cuts:
+                note(missing, label, 'продолжение исключено из условного расчёта', s)
+        if row.get('permanent') and row['path'][-1] in cuts:
+            note(missing, label, 'постоянный отказ попал в исключения · проверить класс', s)
+        blocked = len(findings)>before[1]
+        uncertain = len(missing)>before[0] or unverified(kind,item)
+        status = 'unknown' if uncertain else 'blocked' if blocked else 'traced'
+        prefix = paths[row['start']] + row['path']
+        delivery = ', '.join(str(a['operation'])+' → '+str(a['recipient']) for a in actions)
+        detail += ' · источник запуска — '+str(wake)+' · '+(delivery or 'нет прослеженного действия')
+        continuations.append(dict(key=[kind,item['id'],item.get('variant','')], case=label,
+            state=s, prefix=prefix, owner=owner, wake=wake, inputs=inputs, actions=actions,
+            status=status, findings=findings[before[1]:], unknown=missing[before[0]:],
+            detail=' → '.join(prefix)+' · '+s+' · '+str(owner)+' · '+detail))
+
+    def restart(label, row, status, incomplete, item):
+        before = len(missing),len(findings)
+        decisions, actions = [], []
         refs(row, label)
         seq = follow(row.get('start'), row.get('path'), label)
         if not seq:
@@ -61,6 +91,9 @@ def review(model, paths, active, evidence, preflight=None):
             tag = label+' / '+rule['id']
             refs(rule, tag)
             fields = rule.get('when')
+            decision = dict(id=rule['id'], refs=rule.get('refs'), reader=rule.get('reader') or rule.get('refs'),
+                            when=fields, outcome='unknown')
+            decisions.append(decision)
             if not isinstance(fields, dict) or any(not isinstance(v, list) or not v for v in fields.values()):
                 note(missing, tag, 'условие не представлено', s)
                 uncertain = True
@@ -69,9 +102,12 @@ def review(model, paths, active, evidence, preflight=None):
                 note(missing, tag, 'не все поля известны', s)
                 uncertain = True
                 continue
-            if not all(any(type(record[k]) is type(v) and record[k] == v for v in values)
-                       for k, values in fields.items()):
+            failed = [k for k,values in fields.items()
+                      if not any(type(record[k]) is type(v) and record[k] == v for v in values)]
+            if failed:
+                decision.update(outcome='rejected', fields=failed)
                 continue
+            decision['outcome'] = 'selected'
             matched.append(rule['id'])
             action = rule.get('action')
             if not action:
@@ -83,6 +119,8 @@ def review(model, paths, active, evidence, preflight=None):
             chain = rule.get('path')
             if follow(s, chain, tag):
                 last = edges[chain[-1]]
+                actions.append(dict(path=chain,operation=last.get('operation'),actor=last['actor'],
+                                    recipient=rule.get('recipient'),accepted=last.get('handoff')))
                 if last.get('handoff') is not True or not rule.get('recipient'):
                     note(missing, tag, 'не установлена приёмка', s)
                 if last.get('operation') != action:
@@ -95,6 +133,11 @@ def review(model, paths, active, evidence, preflight=None):
             # Missing filters cannot establish that all real recovery paths reject the record.
             note(missing if incomplete else findings, label, 'запись пропущена всеми указанными фильтрами', s)
         checks.append(dict(case=label, state=s, status=status, matched=matched))
+        titles = {'rejected':'отклонил', 'selected':'выбрал', 'unknown':'не установлено'}
+        detail = ', '.join(x['id']+' '+titles[x['outcome']]+
+                           (' по полям '+', '.join(x['fields']) if x.get('fields') else '') for x in decisions)
+        record_result('exceptions' if status=='exception' else 'transfers', item, row, label, s,
+                      dict(record=record, filters=decisions, refs=row.get('refs')),actions,before,detail)
 
     for op in spec.get('transfers', []):
         windows = op['windows']
@@ -103,9 +146,9 @@ def review(model, paths, active, evidence, preflight=None):
             if point not in windows:
                 note(missing, label, 'не разобран обрыв')
             else:
-                restart(label, windows[point], status, unverified('transfers',op))
+                restart(label, windows[point], status, unverified('transfers',op), op)
     for row in spec.get('exceptions', []):
-        restart(name(row), row, 'exception', unverified('exceptions',row))
+        restart(name(row), row, 'exception', unverified('exceptions',row), row)
 
     for row in spec.get('merges', []):
         label = name(row)
@@ -214,6 +257,8 @@ def review(model, paths, active, evidence, preflight=None):
         checks.append(dict(case=label, detail=f"{expected} → {observed} · {row.get('recovery')}"))
 
     for row in spec.get('retries', []):
+        before = len(missing),len(findings)
+        actions = []
         label = name(row)
         refs(row, label)
         seq = follow(row.get('start'), row.get('path'), label)
@@ -224,8 +269,15 @@ def review(model, paths, active, evidence, preflight=None):
         stable = len(failures) >= 2 and failures[-1] == failures[-2] and row.get('stable')
         if not stable:
             note(missing, label, 'не показан одинаковый отказ до устойчивого класса', s)
-        if row.get('available') is not True or row.get('permitted') is not True:
-            note(missing, label, 'нет контроля с восстановленными условиями и разрешением', s)
+        outcome = row.get('outcome','refused')
+        if outcome not in ('refused','pending'):
+            note(missing, label, 'не различены ожидание квитанции и отказ', s)
+        if row.get('available') is not True:
+            note(missing, label, 'нет контроля после восстановления условий', s)
+        elif row.get('permitted') is not True:
+            note(missing, label, 'разрешение на новую попытку не подтверждено', s)
+        elif row.get('repeat_safe') is False and outcome!='pending':
+            note(missing, label, 'повтор небезопасен · нужна сверка эффекта', s)
         elif stable:
             chain = row.get('next', [])
             if not chain:
@@ -235,16 +287,22 @@ def review(model, paths, active, evidence, preflight=None):
                     note(missing, label, 'не прослежен новый запрос после восстановления', s)
             elif follow(s, chain, label):
                 last = edges[chain[-1]]
-                if last.get('operation') not in ('assign','send') or last.get('handoff') is not True or not row.get('recipient'):
+                actions.append(dict(path=chain,operation=last.get('operation'),actor=last['actor'],
+                                    recipient=row.get('recipient'),accepted=last.get('handoff')))
+                if outcome=='pending':
+                    if last.get('operation')!='reconcile' or last.get('handoff') is not True or not row.get('recipient'):
+                        note(missing, label, 'ожидание квитанции требует сверки эффекта', s)
+                elif last['dst']==s and last.get('operation')=='reread':
+                    note(findings, label, 'повторное чтение с возвратом в то же состояние', s)
+                elif last.get('operation') not in ('assign','send') or last.get('handoff') is not True or not row.get('recipient'):
                     note(missing, label, 'нет подтверждённого нового назначения', s)
                 if last['dst']==s and last.get('operation') in ('assign','send'):
                     note(missing, label, 'не различены новая попытка и старое состояние', s)
-                if last['dst']==s and last.get('operation')=='reread':
-                    note(findings, label, 'повторное чтение с возвратом в то же состояние', s)
-        if row.get('debt') and row['debt'] not in states[s]['owed']:
-            note(findings, label, 'после запрета утрачен долг исправления', s)
+        record_result('retries',row,row,label,s,dict(outcome=outcome,failures=failures,available=row.get('available'),
+                      permitted=row.get('permitted'),repeat_safe=row.get('repeat_safe'),refs=row.get('refs')),
+                      actions,before,str(failures)+' · '+str([a['operation'] for a in actions]))
         checks.append(dict(case=label, state=s, detail=str(failures)+' → '+s))
 
     if not checks:
         note(missing, 'область', 'нет проверяемых случаев')
-    return dict(checks=checks, findings=findings, unknown=missing)
+    return dict(checks=checks, findings=findings, unknown=missing, continuations=continuations)
