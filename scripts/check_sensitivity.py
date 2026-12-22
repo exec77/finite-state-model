@@ -178,3 +178,106 @@ for key in ('repair_parts_only', 'read_rejected_plan', 'missing_index'):
     m['demo'] = ['open','bad','request_new','pass2','join','give']
     assert 'start' in run(m)['must']
     print('OK ·', key, '→ восстановлено продолжение')
+
+# Independent scanner exercise: only parse this temporary text.
+from tempfile import TemporaryDirectory
+from collections import deque
+with TemporaryDirectory() as temp:
+    folder = Path(temp)
+    sample = folder/'observatory.py'
+    sample.write_text("""class Camera:
+    def expose(self, dark, clear, idle):
+        super().__init__()
+        if dark and clear or idle:
+            buffer().read().strip()
+        for star in catalogue:
+            record(star)
+""", encoding='utf8')
+    rows = scan(folder, [sample.name])
+    assert rows == scan(folder, [sample.name])
+    review = runpy.run_path(str(root/'scripts/inventory.py'))['review']
+    assert review(rows, set(), lambda ref: None)['points'] == len(rows)
+    for line, kind, expected in [(3,'Call',2), (4,'BoolOp',2), (5,'Call',3)]:
+        points = [r for r in rows if r['ref'].endswith(f':{line}:{line}') and r['point'].startswith(kind)]
+        assert len(points) == len({r['point'] for r in points}) == expected
+    guard = next(r for r in rows if r['point']=='If@8')
+    loop = next(r for r in rows if r['point']=='For@8')
+    assert not loop['ast_path'].startswith(guard['ast_path']+'.')
+    assert any(r['ast_path'].startswith(guard['ast_path']+'.body[') for r in rows)
+    # An unambiguous old binding keeps its original three-part key.
+    guard.pop('ast_path')
+    guard.pop('end')
+    guard['links'] = {'body':['expose']}
+    assert not review(rows, {'expose'}, lambda ref: None)['unlinked']
+print('OK · вложенные вызовы и условия, границы тела, прежняя привязка')
+
+tools = runpy.run_path(str(root/'scripts/build.py'))
+class MeasuredQueue(deque):
+    pops = 0
+
+    def popleft(self):
+        MeasuredQueue.pops += 1
+        return super().popleft()
+
+ranker = tools['ranks']
+ranker.__globals__['deque'] = MeasuredQueue
+graph = {'end':[]}
+last = ['end']
+for depth in range(1, 21):
+    layer = [f'{depth}_{j}' for j in range(2)]
+    for s in layer:
+        graph[s] = [(v, k) for v in last for k in ('first','second')]
+    last = layer
+graph[last[0]].append((last[0], 'hold'))
+for cuts in (set(), {'hold'}, {'hold','second'}, {'first','second','hold'}):
+    domain = set(graph)
+    _, must, _ = tools['outcomes'](domain, graph, {'end'}, set(), cuts)
+    MeasuredQueue.pops = 0
+    values = ranker(graph, {'end'}, must, cuts)
+    assert MeasuredQueue.pops == len(must)
+    if 'first' in cuts:
+        assert values == {'end':0}
+    else:
+        assert (last[0] in values) == ('hold' in cuts)
+        assert all(rank == int(s.split('_')[0]) for s, rank in values.items() if s != 'end')
+print('OK · однократное назначение ранга, параллельные дуги, исключения и петля')
+
+# A final map can arrive before a draft starts. A pending draft must
+# then be skipped. The paired models differ in effects, not topology.
+clean = deepcopy(base)
+branch(clean, 'late', 'check', 'check')
+clean['exclude_future'] = {'late':dict(reason='Нет новых задержек', risk='Ранний результат уже сохранён')}
+fault = deepcopy(clean)
+fault['edges']['good'].update(safe=False, handoff=False, action='Запуск черновика после итоговой карты')
+fault['edges']['late']['safe'] = False
+a, b = run(clean), run(fault)
+forward, reverse = compare(a,b), compare(b,a)
+assert not any(compare(a,a).values()) and not any(compare(b,b).values())
+for kind in ('issues', 'unsafe'):
+    for prefix in ('', 'conditional_'):
+        entries = forward[prefix+'added_'+kind]
+        assert entries == reverse[prefix+'resolved_'+kind]
+        assert any('good' in msg for msg in entries)
+assert len(forward['added_unsafe']) == 2 and len(forward['conditional_added_unsafe']) == 1
+print('OK · изменение эффекта без изменения структуры, в том числе после исключений')
+
+# Acquisition finished; cancellation of a running auxiliary calculation
+# does not establish that the worker stopped.
+m = deepcopy(base)
+m['states']['stop_worker'] = dict(m['states']['end'], terminal=None, delivered=True,
+    background=['stop'], actions=['Подтвердить остановку'], events={}, owner='Станция', wake='Сверка')
+m['edges']['give']['dst'] = 'stop_worker'
+branch(m, 'ack', 'stop_worker', 'end')
+m['edges']['ack']['background_settled'] = ['stop']
+m['demo'].append('ack')
+branch(m, 'delay', 'check', 'check')
+m['exclude_future'] = {'delay':dict(reason='Связь восстановлена', risk='Возможен поздний ответ')}
+a = run(m)
+branch(m, 'stale', 'stop_worker', 'stop_worker')
+b = run(m)
+assert a['must'] == b['must'] and a['suffix']['must'] == b['suffix']['must']
+for prefix in ('', 'conditional_'):
+    lost = compare(a,b)[prefix+'lost_drained']
+    assert 'stop_worker' in lost and lost == compare(b,a)[prefix+'gained_drained']
+assert 'start' in compare(a,b)['conditional_lost_drained']
+print('OK · сохранённая выдача при потере завершения фона и обратное изменение')

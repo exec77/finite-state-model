@@ -11,8 +11,33 @@ def compare(before, after):
                   added_edges=sorted(set(after['active'])-set(before['active'])),
                   new_without_path=sorted(lost-(old-set(before['can']))),
                   lost_must=sorted((set(before['must']) & new)-set(after['must'])))
-    if before.get('suffix') and after.get('suffix'):
-        result['lost_conditional'] = sorted((set(before['suffix']['must']) & new)-set(after['suffix']['must']))
+    result['removed_edges'] = sorted(set(before['active']) - set(after['active']))
+    common = old & new
+
+    def differences(left, right, prefix=''):
+        for field in ('unsafe', 'issues', 'unknown'):
+            if field in left and field in right:
+                a, b = set(left[field]), set(right[field])
+                result[prefix+'added_'+field] = sorted(b-a)
+                result[prefix+'resolved_'+field] = sorted(a-b)
+        if 'drained' in left and 'drained' in right:
+            a, b = set(left['drained']), set(right['drained'])
+            result[prefix+'lost_drained'] = sorted((a-b) & common)
+            result[prefix+'gained_drained'] = sorted((b-a) & common)
+        missing = sorted(k for k in ('unsafe','issues','drained') if (k in left) != (k in right))
+        if missing:
+            result[prefix+'not_comparable'] = missing
+
+    differences(before, after)
+    left, right = before.get('suffix'), after.get('suffix')
+    if left and right:
+        differences(left, right, 'conditional_')
+        result['lost_conditional'] = sorted((set(left['must']) - set(right['must'])) & common)
+        result['gained_conditional'] = sorted((set(right['must']) - set(left['must'])) & common)
+        if before['model'].get('exclude_future') != after['model'].get('exclude_future'):
+            result['changed_assumptions'] = True
+    elif bool(left) != bool(right):
+        result['conditional_not_comparable'] = ['suffix']
     result['paths'] = {s: after['witness'][s] for s in result['new_without_path']}
     return result
 

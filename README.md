@@ -63,6 +63,8 @@ python3 -I scripts/inventory.py assets example.py > inventory.json
 
 The command parses only the Python files you list. Review the scope, record observed outcomes, evidence and links to edges, then put the array in the corresponding model’s `inventory` field. Other languages can use the same [inventory format](references/model.md). The agent checks the meaning of conditions and traces actual acceptance in the code.
 
+In `super().__init__()`, both calls start at the same position. The scanner uses end positions and, if needed, the path through the syntax tree to distinguish them. Existing unique keys stay valid. Review ambiguous links individually. The tree shows whether a loop belongs to an `if` block. Execution still needs separate evidence.
+
 Build the original and expanded models in separate directories. Keep model titles and the IDs of unchanged states and edges stable.
 
 ```bash
@@ -70,6 +72,10 @@ python3 -I scripts/compare.py old/analysis.json new/analysis.json
 ```
 
 The comparison identifies added states and edges, paths to states that can no longer reach delivery, and states that lost the guarantee of delivery.
+
+Even with identical states and edges, compare the new and resolved findings in both the strict and conditional analyses. For example, a user can receive a file while cleanup may now run forever. Check `lost_drained` for affected states and `conditional_lost_drained` for the same change under stated assumptions. If assumptions changed, review them before attributing the difference to code.
+
+The rank calculation counts each distinct successor once after exclusions. A state gets its rank once all its eligible successors have ranks and at least one exists. Parallel edges add no extra work to the queue. A possible self-loop still prevents guaranteed delivery from a non-goal state, even with an exit.
 
 ### Run the sensitivity checks
 

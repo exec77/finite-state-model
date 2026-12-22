@@ -54,15 +54,18 @@ def ranks(adj, goals, must, cuts=()):
     for s in must - goals:
         targets = {t for t, k in adj[s] if k not in cuts}
         check(targets and targets <= must, f'Неверное продолжение {s}')
-        waiting[s] = targets
+        waiting[s] = len(targets)
         for t in targets:
             parents[t].add(s)
-    ready = deque(goals)
+    longest = defaultdict(int)
+    ready = deque(rank)
     while ready:
         t = ready.popleft()
         for s in parents[t]:
-            if waiting[s] <= rank.keys():
-                rank[s] = 1 + max(rank[v] for v in waiting[s])
+            waiting[s] -= 1
+            longest[s] = max(longest[s], rank[t])
+            if not waiting[s]:
+                rank[s] = 1 + longest[s]
                 ready.append(s)
     check(rank.keys() == must, 'Цикл в области неизбежности')
     return rank
@@ -184,8 +187,13 @@ def analyze(m,root):
         return s+''.join(' —'+k+'→ '+E[k]['dst'] for k in keys)
     def path(s):
         return route(E[paths[s][0]]['src'] if paths[s] else s,paths[s])
-    def flag(s,msg,bag):
-        bag.append(path(s)+' · '+msg)
+    excluded = m.get('exclude_future', {})
+    conditional = {'issues': [], 'unsafe': []}
+    def flag(s,msg,bag,edge=None):
+        detail = path(s)+' · '+msg
+        bag.append(detail)
+        if excluded and edge not in excluded and bag is not unknown:
+            conditional['issues' if bag is issues else 'unsafe'].append(detail)
     for s,msg in gaps+conflicts:
         if s in R:flag(s,msg,issues)
     for s in sorted(R):
@@ -208,12 +216,12 @@ def analyze(m,root):
         for t,k in adj[s]:
             e=E[k]
             lost=set(n['owed'])-set(N[t]['owed'])-set(e.get('settled',[]))
-            if lost:flag(s,k+' потеря обязанности '+str(sorted(lost)),issues)
+            if lost:flag(s,k+' потеря обязанности '+str(sorted(lost)),issues,k)
             bg_lost = set(n.get('background', [])) - set(N[t].get('background', [])) - set(e.get('background_settled', []))
             if bg_lost:
-                flag(s,k+' потеря фоновой обязанности '+str(sorted(bg_lost)),issues)
+                flag(s,k+' потеря фоновой обязанности '+str(sorted(bg_lost)),issues,k)
             if s in goals and t not in goals:
-                flag(s,k+' утрачено подтверждение выдачи',unsafe)
+                flag(s,k+' утрачено подтверждение выдачи',unsafe,k)
             if 'decision' in e:
                 decision = e['decision']
                 check(isinstance(decision, dict) and all(
@@ -224,18 +232,18 @@ def analyze(m,root):
                 conflict = ((opened | defects) & (removed | fixed)) | (removed & fixed)
                 expected = (set(n['owed']) - fixed - removed) | opened | defects
                 if set(e.get('settled', [])) != fixed | removed:
-                    flag(s,k+' закрытие не совпадает с решением',unsafe)
+                    flag(s,k+' закрытие не совпадает с решением',unsafe,k)
                 if conflict:
-                    flag(s,k+' несовместимые решения '+str(sorted(conflict)),unsafe)
+                    flag(s,k+' несовместимые решения '+str(sorted(conflict)),unsafe,k)
                 if expected != set(N[t]['owed']):
-                    flag(s,k+' неверный остаток, ожидается '+str(sorted(expected)),unsafe)
+                    flag(s,k+' неверный остаток, ожидается '+str(sorted(expected)),unsafe,k)
                 if 'assigned' in decision:
                     assigned = set(decision['assigned'])
                     if not assigned or not assigned <= expected:
-                        flag(s,k+' пустое или неверное назначение',issues)
-            if e.get('handoff') is False:flag(s,k+' нет подтверждённой передачи',issues)
+                        flag(s,k+' пустое или неверное назначение',issues,k)
+            if e.get('handoff') is False:flag(s,k+' нет подтверждённой передачи',issues,k)
             elif e.get('handoff') is not True:flag(s,k+' передача не установлена',unknown)
-            if e.get('safe') is False:flag(s,k+' нарушено ограничение',unsafe)
+            if e.get('safe') is False:flag(s,k+' нарушено ограничение',unsafe,k)
             elif e.get('safe') is not True:flag(s,k+' безопасность не установлена',unknown)
     witness={}; loops={}
     for s in sorted(R-must):
@@ -322,7 +330,13 @@ def analyze(m,root):
                     ' · '.join(str(row.get(f) or 'не установлено') for f in
                     ('category','applies','basis','effect','next')))
     mismatch = inventory and inventory['mismatch']
-    if pending and suffix:
+    if suffix:
+        for state in suffix['blocked']:
+            if adj[state]:
+                conditional['issues'].append(path(state)+' · тупик после исключений')
+        suffix.update(conditional)
+        lines.append('После исключений · пробелы — '+str(len(suffix['issues']))+
+                     ', нарушения — '+str(len(suffix['unsafe'])))
         _, drained_after, _ = outcomes(R, adj, finished, set(), m['exclude_future'])
         suffix['drained'] = sorted(drained_after)
         lines.append(f'После исключений полное завершение неизбежно из {len(drained_after)} / {len(R)}.')
