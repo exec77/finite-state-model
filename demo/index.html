@@ -317,6 +317,9 @@ const [data,images]=[
           "Пустой ответ не попадает в комплект"
         ]
       },
+      "inventory": null,
+      "rank": {},
+      "drained": [],
       "suffix": {},
       "frames": [
         "start",
@@ -735,6 +738,25 @@ const [data,images]=[
           "Пустой ответ не попадает в комплект"
         ]
       },
+      "inventory": null,
+      "rank": {
+        "end": 0,
+        "save": 1,
+        "pair": 2,
+        "verify": 3,
+        "retry": 4,
+        "empty": 5,
+        "start": 6
+      },
+      "drained": [
+        "empty",
+        "end",
+        "pair",
+        "retry",
+        "save",
+        "start",
+        "verify"
+      ],
       "suffix": {},
       "frames": [
         "start",
@@ -1044,6 +1066,15 @@ const [data,images]=[
           }
         }
       },
+      "inventory": null,
+      "rank": {
+        "end": 0,
+        "accept": 1
+      },
+      "drained": [
+        "accept",
+        "end"
+      ],
       "suffix": {
         "can": [
           "accept",
@@ -1063,6 +1094,12 @@ const [data,images]=[
           "end",
           "prepare"
         ],
+        "rank": {
+          "end": 0,
+          "accept": 1,
+          "check": 2,
+          "prepare": 3
+        },
         "blocked": [],
         "restore": {
           "remark": {

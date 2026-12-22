@@ -1,4 +1,5 @@
 """Finite case analysis. Reads JSON and referenced source bytes only."""
+import runpy
 import argparse, csv, hashlib, json, re, subprocess, shutil, textwrap
 from pathlib import Path
 from collections import defaultdict, deque
@@ -45,6 +46,28 @@ def outcomes(region, adj, goals, stops, exclude=()):
             backwards(goals | stops, True))
 
 
+def ranks(adj, goals, must, cuts=()):
+    """Finite worst-case distance to first delivery for the universal set."""
+    rank = dict.fromkeys(goals, 0)
+    parents = defaultdict(set)
+    waiting = {}
+    for s in must - goals:
+        targets = {t for t, k in adj[s] if k not in cuts}
+        check(targets and targets <= must, f'Неверное продолжение {s}')
+        waiting[s] = targets
+        for t in targets:
+            parents[t].add(s)
+    ready = deque(goals)
+    while ready:
+        t = ready.popleft()
+        for s in parents[t]:
+            if waiting[s] <= rank.keys():
+                rank[s] = 1 + max(rank[v] for v in waiting[s])
+                ready.append(s)
+    check(rank.keys() == must, 'Цикл в области неизбежности')
+    return rank
+
+
 def suffix_analysis(cuts, region, adj, goals, stops, active, path, paths):
     if cuts == {}:
         return {}, []
@@ -56,10 +79,12 @@ def suffix_analysis(cuts, region, adj, goals, stops, active, path, paths):
               for f in ('reason', 'risk')), 'Нужны основание и риск исключения '+key)
         lines.append(f"Исключено {key} — {info['reason']}. Риск — {info['risk']}")
     can, must, complete = outcomes(region, adj, goals, stops, cuts)
+    rank = ranks(adj, goals, must, cuts)
     residual = region - must
     blocked = sorted(s for s in residual - stops if not any(k not in cuts for _, k in adj[s]))
     lines.append(f'Из {len(region)} состояний выдача достижима из {len(can)}, неизбежна из {len(must)}. '
                  f'Законный конец неизбежен из {len(complete)}.')
+    lines.append(f'Тупики после исключений — {len(blocked)}. Максимальный ранг выдачи — {max(rank.values(), default="не установлено")}.')
     examples = []
     if residual:
         start = min(residual, key=lambda s: (len(paths[s]), s))
@@ -81,7 +106,7 @@ def suffix_analysis(cuts, region, adj, goals, stops, active, path, paths):
         lines.append(f'Возврат {key} — неизбежность из {len(restored)} состояний. '
                      f'Потеряли гарантию {len(must-restored)}, приобрели {len(restored-must)}.')
     return dict(can=sorted(can), must=sorted(must), complete=sorted(complete),
-                blocked=blocked, restore=changes), lines
+                rank=rank, blocked=blocked, restore=changes), lines
 
 
 def analyze(m,root):
@@ -133,7 +158,11 @@ def analyze(m,root):
         s,t=e['src'],e['dst']
         adj[s].append((t,k))
     paths=walk(starts,adj); R=set(paths)
-    declared={s for s in R if N[s].get('terminal')=='goal'}
+    inventory = None
+    if 'inventory' in m:
+        review = runpy.run_path(str(HERE/'inventory.py'))['review']
+        inventory = review(m['inventory'], active, evidence)
+    declared={s for s in R if N[s].get('terminal')=='goal' or N[s].get('delivered') is True}
     def same_version(s):
         versions = N[s].get('delivery_versions')
         if versions is None:
@@ -142,10 +171,15 @@ def analyze(m,root):
                 and isinstance(N[s].get('version'), str) and bool(N[s]['version'].strip())
                 and set(versions) == set(m.get('required_parts', versions))
                 and all(v == N[s]['version'] for v in versions.values()))
-    goals={s for s in declared if set(N[s]['done'])==set(m['stages']) and N[s].get('receipt')
+    unverified = {s for s in declared if N[s].get('access', 'recipient') != 'recipient'}
+    goals={s for s in declared-unverified if set(N[s]['done'])==set(m['stages']) and N[s].get('receipt')
            and not N[s]['owed'] and same_version(s)}
     stops={s for s in R if N[s].get('terminal')=='stop' and not N[s]['owed']}
     can, must, closed = outcomes(R, adj, goals, stops)
+    rank = ranks(adj, goals, must)
+    pending = {s for s in R if N[s].get('background')}
+    finished = {s for s in goals|stops if N[s].get('terminal') and s not in pending}
+    _, drained, _ = outcomes(R, adj, finished, set())
     def route(s,keys):
         return s+''.join(' —'+k+'→ '+E[k]['dst'] for k in keys)
     def path(s):
@@ -157,11 +191,15 @@ def analyze(m,root):
     for s in sorted(R):
         n=N[s]
         if not n.get('terminal'):
-            if not n['owed']:flag(s,'нет открытой обязанности',issues)
+            if not n['owed'] and s not in pending:flag(s,'нет открытой обязанности',issues)
             if not adj[s]:flag(s,'тупик',issues)
             if not n.get('owner') or not n.get('wake'):flag(s,'нет владельца или пробуждения',issues)
         elif n['owed']:flag(s,'не закрыты обязанности '+str(n['owed']),issues)
-        if s in declared-goals:
+        if n.get('terminal') and s in pending:
+            flag(s,'фоновая работа не завершена',issues)
+        if s in unverified:
+            flag(s,'доступ получателя не установлен',unknown)
+        if s in declared-goals-unverified:
             flag(s,'не подтверждена полная выдача' if same_version(s) else 'не согласованы версии комплекта',unsafe)
         for name in m['invariants']:
             value=n['checks'].get(name)
@@ -171,6 +209,30 @@ def analyze(m,root):
             e=E[k]
             lost=set(n['owed'])-set(N[t]['owed'])-set(e.get('settled',[]))
             if lost:flag(s,k+' потеря обязанности '+str(sorted(lost)),issues)
+            bg_lost = set(n.get('background', [])) - set(N[t].get('background', [])) - set(e.get('background_settled', []))
+            if bg_lost:
+                flag(s,k+' потеря фоновой обязанности '+str(sorted(bg_lost)),issues)
+            if s in goals and t not in goals:
+                flag(s,k+' утрачено подтверждение выдачи',unsafe)
+            if 'decision' in e:
+                decision = e['decision']
+                check(isinstance(decision, dict) and all(
+                    isinstance(values, list) and all(isinstance(v, str) and v for v in values)
+                    for values in decision.values()), 'Некорректное решение '+k)
+                opened, fixed, removed, defects = (set(decision.get(f, [])) for f in
+                                                    ('opened','confirmed','withdrawn','repair'))
+                conflict = ((opened | defects) & (removed | fixed)) | (removed & fixed)
+                expected = (set(n['owed']) - fixed - removed) | opened | defects
+                if set(e.get('settled', [])) != fixed | removed:
+                    flag(s,k+' закрытие не совпадает с решением',unsafe)
+                if conflict:
+                    flag(s,k+' несовместимые решения '+str(sorted(conflict)),unsafe)
+                if expected != set(N[t]['owed']):
+                    flag(s,k+' неверный остаток, ожидается '+str(sorted(expected)),unsafe)
+                if 'assigned' in decision:
+                    assigned = set(decision['assigned'])
+                    if not assigned or not assigned <= expected:
+                        flag(s,k+' пустое или неверное назначение',issues)
             if e.get('handoff') is False:flag(s,k+' нет подтверждённой передачи',issues)
             elif e.get('handoff') is not True:flag(s,k+' передача не установлена',unknown)
             if e.get('safe') is False:flag(s,k+' нарушено ограничение',unsafe)
@@ -184,6 +246,11 @@ def analyze(m,root):
             tail.append(k)
         why='цикл к '+v if v in seen else ('завершение без выдачи' if v in stops else 'тупик')
         witness[s]=path(s)+' | '+route(s,tail)+' · '+why
+        for t,k in adj[s]:
+            back=walk([t],adj)
+            if s in back:
+                loops[k]=route(s,[k]+back[s])
+    for s in sorted(pending & must):
         for t,k in adj[s]:
             back=walk([t],adj)
             if s in back:
@@ -235,7 +302,32 @@ def analyze(m,root):
                   f'{s} · неизбежность выдачи — '+verdict(s not in must, incomplete)]
     if extra:
         lines.append('Для условной проверки см. раздел после последнего сбоя. Итоги выше относятся к строгому графу.')
-    lines.append('Соответствие реализации — не установлено автоматическим расчётом. Нужна независимая сверка ветвей и принятия.')
+    lines.append('Максимальный ранг выдачи — '+str(max(rank.values(), default='не установлено')))
+    if pending:
+        lines += ['## Завершение фоновых обязанностей',
+                  f'Независимо от выдачи полное завершение с законным концом неизбежно из {len(drained)} / {len(R)}.',
+                  'Вне гарантии — '+(', '.join(sorted(R-drained)) or 'нет')]
+    if inventory is not None:
+        lines += ['## Независимая опись · '+str(m['version']),
+                  f"Точек — {inventory['points']}, с пробелами трассы — {len(inventory['gaps'])}.",
+                  'Классы — '+str(inventory['categories']),
+                  'Без связи с графом — '+str(inventory['unmapped']),
+                  'Рёбра без обратной связи — '+str(inventory['unlinked']),
+                  'Неполные описания — '+str(inventory['incomplete'])]
+        for row in m['inventory']:
+            missing = sorted(set(row['outcomes'])-set(row['seen']))
+            if missing or row.get('category') == 'mismatch':
+                lines.append(' · '.join(str(row.get(f) or 'не установлено') for f in
+                    ('ref','symbol','point','condition'))+' · вне трассы '+str(missing)+' · '+
+                    ' · '.join(str(row.get(f) or 'не установлено') for f in
+                    ('category','applies','basis','effect','next')))
+    mismatch = inventory and inventory['mismatch']
+    if pending and suffix:
+        _, drained_after, _ = outcomes(R, adj, finished, set(), m['exclude_future'])
+        suffix['drained'] = sorted(drained_after)
+        lines.append(f'После исключений полное завершение неизбежно из {len(drained_after)} / {len(R)}.')
+    lines.append('Соответствие реализации — '+('опровергнуто по внесённому контрпримеру.' if mismatch else
+                 'не установлено автоматическим расчётом. Нужна независимая сверка ветвей и принятия.'))
     v=m.get('demoStart',starts[0]); check(v in starts,'demoStart')
     trace=m['demo']; frames=[v]
     for k in trace:
@@ -244,7 +336,7 @@ def analyze(m,root):
     check(v in goals|stops or not adj[v] or v in frames[:-1],'Незавершённый Play')
     note=('Выдача по модели' if v in goals else 'Выдача не подтверждена' if v in declared else 'Без выдачи' if v in stops else 'Цикл' if adj[v] else 'Тупик')
     check(all(isinstance(a,str) and a.strip() for n in N.values() for a in n['actions']),'Пустое действие')
-    return dict(model=m,suffix=suffix,frames=frames,note=note,warning=bool(issues or unknown or unsafe),
+    return dict(model=m,inventory=inventory,rank=rank,drained=sorted(drained),suffix=suffix,frames=frames,note=note,warning=bool(issues or unknown or unsafe or mismatch),
         active=sorted(active),reachable=sorted(R),can=sorted(can),must=sorted(must),complete=sorted(closed),
         issues=issues,unknown=unknown,unsafe=unsafe,witness=witness,loops=loops,sha256=hashes), '\n\n'.join(lines)
 

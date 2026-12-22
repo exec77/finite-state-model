@@ -44,6 +44,33 @@ Suppose an acknowledgement gets lost. Every new message now arrives. Who notices
 
 The [sample report](demo/report.md) assesses safety, transition closure, reachability and inevitable delivery separately for each scenario. Checking whether the model matches the implementation requires tracing code branches through actual acceptance. The [model guide](references/model.md) covers conditional analysis and version checks.
 
+## How to find a missing transition
+
+Suppose the first review closes item A. The next review closes B but reopens A. Subtracting B from the previous list of outstanding items loses A. The recipient may get an empty assignment or accept an incomplete result.
+
+- **Code coverage.** Before drawing the graph, the agent inventories entry points and branches independently. The builder checks the supplied links between outcomes and edges in both directions. If a trace misses both sides of a branch, the inventory records one point with two missing outcomes. A trace gap alone does not establish a defect.
+- **Successive decisions.** Given the recorded decisions, the builder recomputes outstanding items and flags empty assignments and contradictions, such as withdrawing an item while also requiring it to be fixed.
+- **Delivery and background work.** A recipient may have access while the system is still waiting for a receipt. The analyzer evaluates these guarantees separately. A redirect or a simulated recipient alone cannot establish actual access.
+- **State rank.** For states with inevitable delivery, the rank gives the maximum number of transitions to first delivery. The goal has rank zero. Ranks are recalculated after excluding future failures.
+
+### Draft an inventory and compare models
+
+From the package root, generate a draft for the bundled example without running the analyzed file.
+
+```bash
+python3 -I scripts/inventory.py assets example.py > inventory.json
+```
+
+The command parses only the Python files you list. Review the scope, record observed outcomes, evidence and links to edges, then put the array in the corresponding model’s `inventory` field. Other languages can use the same [inventory format](references/model.md). The agent checks the meaning of conditions and traces actual acceptance in the code.
+
+Build the original and expanded models in separate directories. Keep model titles and the IDs of unchanged states and edges stable.
+
+```bash
+python3 -I scripts/compare.py old/analysis.json new/analysis.json
+```
+
+The comparison identifies added states and edges, paths to states that can no longer reach delivery, and states that lost the guarantee of delivery.
+
 ### Run the sensitivity checks
 
 From the package root, run this command with Python 3.9 or later.
