@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id), box=$('box'),tip=$('tip')
 const narrow=matchMedia('(max-width:740px)')
-const hashes=['#overview','#recovery','#remark']
+const hashes=['#overview','#recovery','#remark','#refinement']
 let d,m,svg,W,H,i=0,timer,playing=false,rate=1,fit=true,z=1,mode=0
 function show(s,c){svg.querySelectorAll('.s_'+s).forEach(g=>g.classList.add(c))}
 function clearTip(){tip.hidden=true;svg.querySelectorAll('.hot,.incoming,.outgoing').forEach(g=>g.classList.remove('hot','incoming','outgoing'))}
@@ -15,7 +15,7 @@ function inspect(g,s){
  tip.style.top=Math.max(5,Math.min(innerHeight-tip.offsetHeight-5,a.bottom+10+tip.offsetHeight<innerHeight?a.bottom+10:a.top-tip.offsetHeight-10))+'px'
 }
 function camera(){
- let nodes=[...svg.querySelectorAll('.node.now')].map(g=>g.getBoundingClientRect())
+ let nodes=[...svg.querySelectorAll('.node.now,.summary.now')].map(g=>g.getBoundingClientRect())
  if(fit||!nodes.length)return
  const b=box.getBoundingClientRect(),mid=(a,c)=>(Math.min(...nodes.map(n=>n[a]))+Math.max(...nodes.map(n=>n[c])))/2
  box.scrollTo({left:box.scrollLeft+mid('left','right')-b.left-box.clientWidth/2,top:box.scrollTop+mid('top','bottom')-b.top-box.clientHeight/2,behavior:playing?'smooth':'instant'})
@@ -26,13 +26,20 @@ function size(){
  if(fit)box.scrollTo({left:0,top:0,behavior:'instant'});else camera()
 }
 // A model change restarts the trace at its entry, without a fictitious edge.
+function lastFrame(){
+  return d.waves ? d.layers.length+2+d.waves.length : m.demo.length+(d.baseline?d.baseline.length+1:0)
+}
 function render(){
   clearTip()
+  const last=i===lastFrame()
+  $('prev').disabled=!i
+  $('next').disabled=last
+  $('play').textContent=playing?'Ⅱ Пауза':last?'↻ Повтор':i?'▶ Далее':'▶ Play'
+  if(d.waves)return proofFrame()
   const boundary=d.baseline ? d.baseline.length+1 : 0
   const before=i<boundary
   const trace=before?d.baseline:m.demo
   const steps=trace.slice(0,before?i:i-boundary)
-  const last=i===boundary+m.demo.length
   let state=m.starts[0]
   svg.querySelectorAll('g').forEach(g=>g.classList.remove('done','now','flying','returning'))
   for(const key of steps){
@@ -43,9 +50,6 @@ function render(){
   show(state,'now')
   const key=steps.at(-1)
   if(playing&&key)$('e_'+key).classList.add('flying')
-  $('prev').disabled=!i
-  $('next').disabled=last
-  $('play').textContent=playing?'Ⅱ Пауза':last?'↻ Повтор':i?'▶ Далее':'▶ Play'
   const count=k=>steps.filter(x=>x===k).length
   const node=m.states[state]
   let title=node.actions.join(' + '),detail=key?m.edges[key].effect:m.scope
@@ -88,13 +92,14 @@ function schedule(){
   clearTimeout(timer)
   if(playing)timer=setTimeout(()=>{
     i++
-    if(i===m.demo.length+(d.baseline?d.baseline.length+1:0))stop()
+    if(i===lastFrame())stop()
     render()
     schedule()
   },1800/rate)
 }
 function draw(){
-  $('paper').innerHTML=images[mode][+narrow.matches]
+  box.classList.toggle('hierarchy',!!d.waves)
+  $('paper').innerHTML=d.waves?proofMap(narrow.matches):images[mode][+narrow.matches]
   svg=$('paper').firstElementChild
   W=svg.viewBox.baseVal.width
   H=svg.viewBox.baseVal.height

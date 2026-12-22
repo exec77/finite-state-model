@@ -48,3 +48,26 @@ button:hover{background:#edf3f7}button:disabled{opacity:.35}
  main{flex:0 1 clamp(250px,25vw,370px)}
 }
 @media(max-width:740px){#e_remark text{transform:translateX(7px)}}
+main.hierarchy{flex:1}
+.proof{font:16px system-ui;fill:#193449}
+.proof rect{fill:#fff;stroke:#9eb3c4;stroke-width:1.4;transition:fill .25s,stroke .25s}
+.proof .summary{font-weight:650}
+.proof .summary rect{fill:#edf3f8}
+.proof path:not(marker path){fill:none;stroke:#8da1b2;stroke-width:1.6}
+.proof .zone rect{fill:#f6f9fc;stroke:#dbe5ed}
+.proof .edge text{font-size:14px}
+.proof .done rect{fill:#def7ee;stroke:#008364}
+.proof .zone.done rect{fill:#f3fbf8;stroke:#a8ddcd}
+.proof .now rect{fill:#ffdf8d;stroke:#ba7b00}
+.proof .zone.now rect{fill:#fffaf0;stroke:#eec568}
+.proof .done path{stroke:#008364}
+.proof .rank{display:none;fill:#00795d;font:700 14px system-ui}
+.proof .done .rank{display:block}
+.proof .rank text{fill:white}
+.proof .hot rect{stroke:#173e5c;stroke-width:2.5}
+.proof .edge.incoming path{stroke:#007e68}
+.proof .edge.outgoing path{stroke:#df8300}
+.proof .edge.flying path{animation-direction:reverse}
+@media(max-width:740px){.proof{font-size:14px}.proof .edge text{font-size:12px}}
+@media(max-width:1020px){footer{flex-wrap:wrap}#scenarios{width:100%}#scenarios button{flex:auto}}
+@media(max-width:490px){#scenarios{display:grid;grid-template-columns:1fr 1fr}#scenarios button{height:28px}section{height:142px}}

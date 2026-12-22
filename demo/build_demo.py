@@ -1,6 +1,6 @@
 """Rebuild the offline scenarios with python3 -I demo/build_demo.py."""
 from pathlib import Path
-import runpy
+import json, runpy
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -121,9 +121,30 @@ for index, model in enumerate([scenario(False), scenario(True), scenario(False, 
     reports.append(report)
     images.append([builder['svg'](result, mobile) for mobile in (False, True)])
 
+# The last scene animates a proof over all paths, not a single execution.
+assets = ROOT / 'assets'
+album = json.loads((assets / 'example.json').read_text())[0]
+tree = json.loads((assets / 'refinement.json').read_text())
+first, light, *files = tree['children']
+tree['children'] = [
+    dict(id='Вход', entries=['start'], exits=['open'], basis=first['basis'], children=[first]),
+    light,
+    dict(id='Выдача', entries=['pair'], exits=[], basis='Оба файла из одного значения', children=files)]
+album.update(title='Раскрытие', refinement=tree, version='Учебная модель · [example.py](../assets/example.py)')
+proof, report = builder['analyze'](album, assets)
+groups = proof['refinement']['groups']
+assert all(groups[g['id']]['consistent'] for g in tree['children'])
+assert proof['must'] == proof['reachable'] and not (proof['issues'] or proof['unsafe'] or proof['unknown'])
+proof['layers'] = [[child['state'] for child in group['children']] for group in tree['children']]
+proof['waves'] = [[s for s, rank in proof['rank'].items() if rank == r]
+                  for r in sorted(set(proof['rank'].values()))]
+data.append(proof)
+reports.append(report)
+images.append([None, None])  # responsive hierarchy drawn by the player
+
 template = (HERE / 'player.html').read_text()
 template = template.replace('/*CSS*/', (HERE / 'compare.css').read_text())
-template = template.replace('/*JS*/', (HERE / 'compare.js').read_text())
+template = template.replace('/*JS*/', (HERE / 'proof.js').read_text() + '\n' + (HERE / 'compare.js').read_text())
 payload = builder['dump']([data, images]).replace('<', r'\u003c')
 (HERE / 'index.html').write_text(template.replace('/*DATA*/', payload))
 (HERE / 'map.svg').write_text(images[2][0])
