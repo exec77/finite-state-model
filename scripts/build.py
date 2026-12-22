@@ -108,7 +108,19 @@ def suffix_analysis(cuts, region, adj, goals, stops, active, path, paths):
         changes[key] = dict(lost=sorted(must-restored), gained=sorted(restored-must))
         lines.append(f'Возврат {key} — неизбежность из {len(restored)} состояний. '
                      f'Потеряли гарантию {len(must-restored)}, приобрели {len(restored-must)}.')
-    return dict(can=sorted(can), must=sorted(must), complete=sorted(complete),
+    classes = defaultdict(set)
+    for key, info in cuts.items():
+        if 'class' in info:
+            check(isinstance(info['class'], str) and info['class'].strip(), 'Пустой класс '+key)
+            classes[info['class']].add(key)
+    by_class = {}
+    for label, keys in classes.items():
+        possible, guaranteed, _ = outcomes(region, adj, goals, stops, cuts.keys()-keys)
+        by_class[label] = dict(edges=sorted(keys), lost=sorted(must-guaranteed),
+                               gained=sorted(guaranteed-must), no_path=sorted(region-possible))
+        lines.append(f'Возврат класса {label} · CAN {len(possible)} · MUST {len(guaranteed)}.')
+    return dict(no_path=sorted(region-can), restore_classes=by_class,
+                can=sorted(can), must=sorted(must), complete=sorted(complete),
                 rank=rank, blocked=blocked, restore=changes), lines
 
 
@@ -342,6 +354,12 @@ def analyze(m,root):
         lines.append(f'После исключений полное завершение неизбежно из {len(drained_after)} / {len(R)}.')
     lines.append('Соответствие реализации — '+('опровергнуто по внесённому контрпримеру.' if mismatch else
                  'не установлено автоматическим расчётом. Нужна независимая сверка ветвей и принятия.'))
+    refinement = None
+    if 'refinement' in m:
+        audit = runpy.run_path(str(HERE/'refinement.py'))['audit']
+        refinement, details = audit(m, adj, paths, stops, dict(can=can, must=must, rank=rank),
+                                    suffix, inventory, bool(issues or unsafe or unknown))
+        lines += details
     v=m.get('demoStart',starts[0]); check(v in starts,'demoStart')
     trace=m['demo']; frames=[v]
     for k in trace:
@@ -350,7 +368,7 @@ def analyze(m,root):
     check(v in goals|stops or not adj[v] or v in frames[:-1],'Незавершённый Play')
     note=('Выдача по модели' if v in goals else 'Выдача не подтверждена' if v in declared else 'Без выдачи' if v in stops else 'Цикл' if adj[v] else 'Тупик')
     check(all(isinstance(a,str) and a.strip() for n in N.values() for a in n['actions']),'Пустое действие')
-    return dict(model=m,inventory=inventory,rank=rank,drained=sorted(drained),suffix=suffix,frames=frames,note=note,warning=bool(issues or unknown or unsafe or mismatch),
+    return dict(model=m,refinement=refinement,no_path=sorted(R-can),inventory=inventory,rank=rank,drained=sorted(drained),suffix=suffix,frames=frames,note=note,warning=bool(issues or unknown or unsafe or mismatch or (refinement and refinement["gaps"])),
         active=sorted(active),reachable=sorted(R),can=sorted(can),must=sorted(must),complete=sorted(closed),
         issues=issues,unknown=unknown,unsafe=unsafe,witness=witness,loops=loops,sha256=hashes), '\n\n'.join(lines)
 

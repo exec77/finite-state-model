@@ -32,13 +32,23 @@ Two failures can expose a bug. A guarantee for any finite number of failures nee
 
 > $finite-state-model Show what happens if the same handoff fails twice and the source recovers before the next check. Trace the work to the recipient and show any remaining gap.
 
+## From a goal to individual actions and back
+
+A single “send” step can hide four distinct events. The system records an intent, sends a request, produces an external effect and saves a receipt. A crash after the first event can leave work unsent. A crash after the third can make a retry duplicate the effect.
+
+**Top down.** Start with one authorized request and an outcome the recipient can verify. Split each step wherever an interruption changes the next valid action. Use the optional [refinement tree](assets/refinement.json) to record expected entries, exits, effects and unresolved cases.
+
+**Bottom up.** The analyzer checks child outcomes against the graph and keeps internal loops. For each group it separates states where delivery is inevitable (MUST), possible but avoidable (CAN minus MUST), or unreachable. A missing child or an unexpected effect blocks the conclusion at the parent. The report includes a shortest counterexample when a graph guarantee fails.
+
+In the [worked example](references/refinement.md), all seven states guarantee delivery on the graph. The effect of stopping the worker is outside the example, so the end-to-end guarantee remains open. Existing models without a tree still run the graph checks.
+
 ## What happens after the last failure?
 
 Suppose an acknowledgement gets lost. Every new message now arrives. Who notices the unfinished work and recovers the missing acknowledgement?
 
 **Strict analysis** keeps all permitted transitions, including loops with exits. **Conditional analysis** checks what happens next from every previously reachable state. Even when future losses are ruled out, outstanding obligations and unknown outcomes remain in the model.
 
-- **Sensitivity to assumptions.** Give a reason and a risk for each excluded transition. The analyzer restores them one at a time and reports which states gain or lose guaranteed delivery. This can reveal that a filter removed a legitimate review finding along with invalid responses.
+- **Sensitivity to assumptions.** Give a reason and a risk for each excluded transition. The analyzer restores individual transitions and, when tagged with `class`, whole groups of transitions and reports which states gain or lose guaranteed delivery. This can reveal that a filter removed a legitimate review finding along with invalid responses.
 - **Completeness and version consistency.** When the model declares the required parts and their versions, incomplete or mixed-version packages cannot count as delivery.
 - **Process levels.** The report distinguishes user milestones, actions, technical states and combinations of related state machines. Extra verification states do not increase the milestone count.
 
@@ -79,10 +89,11 @@ The rank calculation counts each distinct successor once after exclusions. A sta
 
 ### Run the sensitivity checks
 
-From the package root, run this command with Python 3.9 or later.
+From the package root, run these checks with Python 3.9 or later.
 
 ```bash
 python3 -I scripts/check_sensitivity.py
+python3 -I scripts/check_refinement.py
 ```
 
 The script verifies successful delivery with the bundled example. It then models individual failures such as a missing assignment, repeated reads of a stale response, starvation and a recurring defect. It does not need access to your project.
