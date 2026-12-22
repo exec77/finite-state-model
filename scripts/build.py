@@ -18,12 +18,78 @@ def walk(starts,adj):
                 q.append(t)
     return paths
 
+def outcomes(region, adj, goals, stops, exclude=()):
+    """Keep the original region. Only future transitions change."""
+    rev = defaultdict(list)
+    degree = {}
+    for s in region:
+        degree[s] = 0
+        for t, key in adj.get(s, ()):
+            if key not in exclude:
+                rev[t].append(s)
+                degree[s] += 1
+
+    def backwards(seed, universal):
+        found = set(seed)
+        pending = deque(seed)
+        left = degree.copy()
+        while pending:
+            for s in rev[pending.popleft()]:
+                left[s] -= 1
+                if s not in found and (not universal or left[s] == 0):
+                    pending.append(s)
+                    found.add(s)
+        return found
+
+    return (backwards(goals, False), backwards(goals, True),
+            backwards(goals | stops, True))
+
+
+def suffix_analysis(cuts, region, adj, goals, stops, active, path, paths):
+    if cuts == {}:
+        return {}, []
+    check(isinstance(cuts, dict) and cuts.keys() <= active, 'Неизвестное или вытесненное ребро')
+    lines = ['## Условный расчёт после последнего сбоя',
+             'Все ранее достижимые состояния сохранены. Ограничены только будущие переходы.']
+    for key, info in cuts.items():
+        check(isinstance(info, dict) and all(isinstance(info.get(f), str) and info[f].strip()
+              for f in ('reason', 'risk')), 'Нужны основание и риск исключения '+key)
+        lines.append(f"Исключено {key} — {info['reason']}. Риск — {info['risk']}")
+    can, must, complete = outcomes(region, adj, goals, stops, cuts)
+    residual = region - must
+    blocked = sorted(s for s in residual - stops if not any(k not in cuts for _, k in adj[s]))
+    lines.append(f'Из {len(region)} состояний выдача достижима из {len(can)}, неизбежна из {len(must)}. '
+                 f'Законный конец неизбежен из {len(complete)}.')
+    examples = []
+    if residual:
+        start = min(residual, key=lambda s: (len(paths[s]), s))
+        seen = set()
+        v = start
+        while v not in seen:
+            seen.add(v)
+            step = next(((t,k) for t,k in adj[v] if t in residual and k not in cuts), None)
+            if step is None:
+                break
+            v, key = step
+            examples.append(' —'+key+'→ '+v)
+        lines.append('До границы — '+path(start)+' | после — '+start+''.join(examples)+
+                     (' · цикл' if step else ' · законная остановка' if v in stops else ' · тупик'))
+    changes = {}
+    for key in cuts:
+        _, restored, _ = outcomes(region, adj, goals, stops, cuts.keys()-{key})
+        changes[key] = dict(lost=sorted(must-restored), gained=sorted(restored-must))
+        lines.append(f'Возврат {key} — неизбежность из {len(restored)} состояний. '
+                     f'Потеряли гарантию {len(must-restored)}, приобрели {len(restored-must)}.')
+    return dict(can=sorted(can), must=sorted(must), complete=sorted(complete),
+                blocked=blocked, restore=changes), lines
+
+
 def analyze(m,root):
     N=m['states']; E=m['edges']; starts=m['starts']
     check(starts and set(starts)<=N.keys(),'Проверьте входы')
     check(all(re.fullmatch('[a-zA-Z][a-zA-Z0-9_]*',s) for s in [*N,*E]),'ID')
     check(len(set(m['stages']))==len(m['stages']),'Повтор этапа')
-    adj=defaultdict(list); rev=defaultdict(list); rules=defaultdict(list)
+    adj=defaultdict(list); rules=defaultdict(list)
     issues=[]; unknown=[]; unsafe=[]; hashes={}
     def evidence(ref):
         name,a,b=ref.rsplit(':',2)
@@ -65,20 +131,21 @@ def analyze(m,root):
     for k,e in E.items():
         if k not in active: continue
         s,t=e['src'],e['dst']
-        adj[s].append((t,k)); rev[t].append((s,k))
+        adj[s].append((t,k))
     paths=walk(starts,adj); R=set(paths)
     declared={s for s in R if N[s].get('terminal')=='goal'}
-    goals={s for s in declared if set(N[s]['done'])==set(m['stages']) and N[s].get('receipt') and not N[s]['owed']}
-    stops={s for s in R if N[s].get('terminal')=='stop'}
-    can=set(walk(sorted(goals),rev))&R
-    def inevitable(seed):
-        good=set(seed)
-        while True:
-            add={s for s in R-good if adj[s] and all(t in good for t,k in adj[s])}
-            if not add:return good
-            good.update(add)
-    must=inevitable(goals)
-    closed=inevitable(goals|stops)
+    def same_version(s):
+        versions = N[s].get('delivery_versions')
+        if versions is None:
+            return 'delivery_versions' not in N[s] and 'required_parts' not in m
+        return (isinstance(versions, dict) and bool(versions)
+                and isinstance(N[s].get('version'), str) and bool(N[s]['version'].strip())
+                and set(versions) == set(m.get('required_parts', versions))
+                and all(v == N[s]['version'] for v in versions.values()))
+    goals={s for s in declared if set(N[s]['done'])==set(m['stages']) and N[s].get('receipt')
+           and not N[s]['owed'] and same_version(s)}
+    stops={s for s in R if N[s].get('terminal')=='stop' and not N[s]['owed']}
+    can, must, closed = outcomes(R, adj, goals, stops)
     def route(s,keys):
         return s+''.join(' —'+k+'→ '+E[k]['dst'] for k in keys)
     def path(s):
@@ -95,7 +162,7 @@ def analyze(m,root):
             if not n.get('owner') or not n.get('wake'):flag(s,'нет владельца или пробуждения',issues)
         elif n['owed']:flag(s,'не закрыты обязанности '+str(n['owed']),issues)
         if s in declared-goals:
-            flag(s,'не подтверждена полная выдача',unsafe)
+            flag(s,'не подтверждена полная выдача' if same_version(s) else 'не согласованы версии комплекта',unsafe)
         for name in m['invariants']:
             value=n['checks'].get(name)
             if value is False:flag(s,name+' — нарушение',unsafe)
@@ -149,6 +216,26 @@ def analyze(m,root):
         ('Контрпримеры по состояниям',witness.values()),('Возвраты по рёбрам',loops.values()),
         ('Вытесненные правила',sorted(E.keys()-active)),('Основания выхода и ожидания',[m['progress']])]:
         lines+=['## '+title,'\n'.join('- '+i for i in items) or 'Нет.']
+    suffix, extra = suffix_analysis(m.get('exclude_future', {}), R, adj, goals, stops, active, path, paths)
+    lines += extra
+    def verdict(failed, uncertain=False):
+        if uncertain:
+            return 'не установлено'
+        return 'опровергнуто контрпримером' if failed else 'доказано в заявленных границах'
+    combinations = [s for s in R if N[s].get('components')]
+    incomplete = bool(unknown or any(s in R for s,_ in gaps+conflicts))
+    lines += ['## Заключение по графу',
+              'Этапы пользователя — '+', '.join(m['stages']),
+              'Действия — '+', '.join(sorted({a for s in R for a in N[s]['actions']})),
+              f'Достижимые технические состояния — {len(R)}. Из них с явным составом связанных автоматов — {len(combinations)}.',
+              'Безопасность — '+verdict(unsafe, bool(unknown) and not unsafe),
+              'Замкнутость переходов — '+verdict(issues, bool(unknown) and not issues)]
+    for s in starts:
+        lines += [f'{s} · достижимость выдачи — '+verdict(s not in can, incomplete),
+                  f'{s} · неизбежность выдачи — '+verdict(s not in must, incomplete)]
+    if extra:
+        lines.append('Для условной проверки см. раздел после последнего сбоя. Итоги выше относятся к строгому графу.')
+    lines.append('Соответствие реализации — не установлено автоматическим расчётом. Нужна независимая сверка ветвей и принятия.')
     v=m.get('demoStart',starts[0]); check(v in starts,'demoStart')
     trace=m['demo']; frames=[v]
     for k in trace:
@@ -157,7 +244,7 @@ def analyze(m,root):
     check(v in goals|stops or not adj[v] or v in frames[:-1],'Незавершённый Play')
     note=('Выдача по модели' if v in goals else 'Выдача не подтверждена' if v in declared else 'Без выдачи' if v in stops else 'Цикл' if adj[v] else 'Тупик')
     check(all(isinstance(a,str) and a.strip() for n in N.values() for a in n['actions']),'Пустое действие')
-    return dict(model=m,frames=frames,note=note,warning=bool(issues or unknown or unsafe),
+    return dict(model=m,suffix=suffix,frames=frames,note=note,warning=bool(issues or unknown or unsafe),
         active=sorted(active),reachable=sorted(R),can=sorted(can),must=sorted(must),complete=sorted(closed),
         issues=issues,unknown=unknown,unsafe=unsafe,witness=witness,loops=loops,sha256=hashes), '\n\n'.join(lines)
 

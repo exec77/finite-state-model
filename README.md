@@ -33,6 +33,28 @@ Two failures can expose a bug. A guarantee for any finite number of failures nee
 
 > $finite-state-model Show what happens if the same handoff fails twice and the source recovers before the next check. Trace the work to the recipient and show any remaining gap.
 
+## What happens after the last failure?
+
+Suppose an acknowledgement gets lost. Every new message now arrives. Who notices the unfinished work and recovers the missing acknowledgement?
+
+**Strict analysis** keeps all permitted transitions, including loops with exits. **Conditional analysis** checks what happens next from every previously reachable state. Even when future losses are ruled out, outstanding obligations and unknown outcomes remain in the model.
+
+- **Sensitivity to assumptions.** Give a reason and a risk for each excluded transition. The analyzer restores them one at a time and reports which states gain or lose guaranteed delivery. This can reveal that a filter removed a legitimate review finding along with invalid responses.
+- **Completeness and version consistency.** When the model declares the required parts and their versions, incomplete or mixed-version packages cannot count as delivery.
+- **Process levels.** The report distinguishes user milestones, actions, technical states and combinations of related state machines. Extra verification states do not increase the milestone count.
+
+The [sample report](demo/report.md) assesses safety, transition closure, reachability and inevitable delivery separately for each scenario. Checking whether the model matches the implementation requires tracing code branches through actual acceptance. The [model guide](references/model.md) covers conditional analysis and version checks.
+
+### Run the sensitivity checks
+
+From the package root, run this command with Python 3.9 or later.
+
+```bash
+python3 -I scripts/check_sensitivity.py
+```
+
+The script verifies successful delivery with the bundled example. It then models individual failures such as a missing assignment, repeated reads of a stale response, starvation and a recurring defect. It does not need access to your project.
+
 ## Install
 
 To generate new maps, use Python 3.9+ and Graphviz with `dot` on PATH. Node.js with a resolvable `@viz-js/viz` also works. From the extracted directory run:
