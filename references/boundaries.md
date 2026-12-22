@@ -51,3 +51,7 @@ for name in recovery merge review; do
   python3 -I scripts/compare.py "$T/$name-before/analysis.json" "$T/$name-after/analysis.json"
 done
 ```
+
+## Сверка охвата
+
+Для нового аудита до заполнения `boundaries` зафиксируй [независимый план и контрольные варианты](preflight.md). Там описаны `history`, `artifacts`, `retries` и порядок объединения. Прежние модели можно пересчитывать без плана. В таком случае охват разметки остаётся открытым.

@@ -102,6 +102,27 @@ Even with identical states and edges, compare the new and resolved findings in b
 
 The rank calculation counts each distinct successor once after exclusions. A state gets its rank once all its eligible successors have ranks and at least one exists. Parallel edges add no extra work to the queue. A possible self-loop still prevents guaranteed delivery from a non-goal state, even with an exit.
 
+### Check coverage before calculating delivery guarantees
+
+A graph can be internally consistent even if it omits an entire recovery route. Save the original scan before selecting paths. The `--dependencies` option drafts an `audit_plan` for Python exception handlers. Extend it independently with the operations, variants, filters, decision sources and deliverables you expect to review. Then compare the plan and the annotated model against the original scan.
+
+```bash
+T=$(mktemp -d)
+python3 -I scripts/inventory.py --dependencies assets library.py > "$T/scope.json"
+python3 -I scripts/check_preflight.py --examples "$T/input"
+python3 -I scripts/preflight.py "$T/input/error-after.json" --scan "$T/scope.json" > "$T/coverage.json"
+cat "$T/coverage.json"
+```
+
+The sample model focuses on two exception handlers. The full scan also lists other code points. Those unmatched keys illustrate a difference in scope and require review before drawing conclusions about defects.
+
+Read `gaps` in each result. A missing match needs investigation. A clean list only covers the declared scope. The [preflight guide](references/preflight.md) explains how to document exclusions and run these checks.
+
+- **History and ordering.** Replay writes, counter increments and indexed reads with complete and incomplete records. Detecting a recurring problem still leaves open whether the review process will terminate.
+- **Merged decisions.** Test whether an older group can bring back a withdrawn item even when there was no early feedback.
+- **Content at delivery.** Compare the intended action with the one each artifact actually describes, including paths that bypass correction. In the [library example](assets/library.py), an instruction can say “return” instead of “collect” despite matching IDs and versions.
+- **Repeated failures.** Check each release variant after recovery options run out. When permission and availability return, trace whether an identical failure blocks a fresh request and who still owns the correction.
+
 ### Run the sensitivity checks
 
 From the package root, run these checks with Python 3.9 or later.
@@ -110,6 +131,7 @@ From the package root, run these checks with Python 3.9 or later.
 python3 -I scripts/check_sensitivity.py
 python3 -I scripts/check_refinement.py
 python3 -I scripts/check_boundaries.py
+python3 -I scripts/check_preflight.py
 ```
 
 These offline checks cover delivery, missed assignments, stale responses, refinement and recovery. The [parcel example](assets/locker.py) includes faulty and working variants. Follow the [reproduction steps](references/boundaries.md) to build all six models and compare each pair.
