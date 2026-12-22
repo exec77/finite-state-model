@@ -1,41 +1,80 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title>Фотоателье · Почему повтор не помогает</title>
-<style>
-*{box-sizing:border-box}body{margin:0;height:100dvh;background:#f3f5f7;color:#192e3d;font:14px system-ui;display:flex;flex-direction:column}
-header,nav,aside,section,#scale{display:flex;align-items:center;gap:8px}header,section{background:white;padding:13px 20px;border-bottom:1px solid #e3e7ea}header,aside{justify-content:space-between;flex-wrap:wrap}
-h1{font-size:17px;margin:0}small{background:#edf1f4;border-radius:6px;padding:4px 7px;font-size:12px}
-button,select{background:white;border:1px solid #d5dde3;color:inherit;border-radius:8px;padding:7px 10px;font:600 14px system-ui;cursor:pointer;min-height:34px}
-button:hover,select:hover{border-color:#788b98}button:disabled{opacity:.45}#play{background:#ffc339;border-color:#efac12;min-width:106px}#play.on{background:#213343;color:white;border-color:#213343}
-#fit.on{background:#fff0c8;border-color:#efac12}section{gap:20px;height:145px;overflow:auto;flex-shrink:0}section>div:first-child{width:37%}
-b{color:#986000}h2{font-size:19px;margin:5px 0}#detail{color:#536575}#progress{flex:1;min-width:0}#scale{gap:4px;align-items:stretch;margin-top:8px;flex-wrap:wrap}
-#scale span{flex:auto;border-top:4px solid #dce3e9;padding-top:6px;font-size:12px;color:#607381}#scale .yes{border-color:#07946c;color:#007454;font-weight:650}#scale .next{border-color:#ffc339;color:#946000}
-aside{padding:9px 16px;font-size:12px;color:#465664}aside div{display:flex;gap:12px;flex-wrap:wrap}
-main{flex:1;min-height:0;overflow:auto;margin:0 10px 10px;border:1px solid #dae1e6;border-radius:12px;background:white;position:relative}
-#paper{display:grid;place-items:center;min-height:100%;width:max-content;min-width:100%}svg{display:block}
-.node{cursor:pointer;outline:none}.node text{font-weight:600}.node :is(path,ellipse,polygon),.edge path{transition:fill .2s,stroke .2s}
-.done :is(path,ellipse,polygon){stroke:#00976b;fill:#dff7ee}.edge.done polygon,.edge.now polygon{fill:#00976b}.edge path{fill:none!important}
-.node.now :is(path,ellipse,polygon){fill:#ffcc47;stroke:#ad7100;stroke-width:2}.edge.now path,.edge.now polygon{stroke:#00976b;stroke-width:2.6}
-.edge.flying path{stroke-dasharray:8 4;animation:move .6s linear infinite}@keyframes move{to{stroke-dashoffset:-24}}
-.node.hot :is(path,ellipse,polygon){stroke:#132b3b;stroke-width:3}.edge.incoming :is(path,polygon){stroke:#007e68;stroke-width:3}.edge.outgoing :is(path,polygon){stroke:#df8300;stroke-width:3}
-#tip{position:fixed;max-height:50dvh;overflow:auto;background:white;width:min(350px,94vw);padding:16px;border:1px solid #dbe1e6;border-radius:14px;box-shadow:0 8px 40px #1233;z-index:3;line-height:1.45;overflow-wrap:anywhere}#tip div+div{margin-top:7px}
-[hidden]{display:none!important}
-@media(max-width:740px){header,aside,section{padding:8px 10px;gap:7px}nav{gap:4px}button,select{padding:5px 7px;font-size:13px}h1{font-size:15px}section{display:block;height:min(175px,32dvh);overflow:auto}section>div:first-child{width:auto}h2{font-size:16px}#detail,#progress{font-size:12px}#progress{margin-top:8px}aside div{gap:5px 10px}aside{font-size:11px}main{margin:0 4px 4px}}
-#scenarios{background:#edf1f4;border-radius:11px;padding:4px;gap:3px}
-#scenarios button{border:1px solid transparent;background:transparent;color:#536575}
-#scenarios button[aria-pressed=true]{background:white;color:#192e3d;border-color:#dfa311;box-shadow:0 1px 3px #15304817}
-#stats{margin-top:16px;font-weight:600;white-space:pre-wrap;font-variant-numeric:tabular-nums}
-#tag.blocked{color:#b43928}#tag.success{color:#007454}
-.edge.returning :is(path,polygon){stroke:#c3482e;stroke-width:2.6}
-.edge.returning polygon{fill:#c3482e}.edge.returning text{fill:#ae3a25}
-@media(max-width:740px){#scenarios{order:3;width:100%}#scenarios button{flex:auto;font-size:12px;padding:3px}#stats{font-size:11px;margin-top:8px}section{height:min(185px,33dvh)}}
+<title>Переходы и выдача</title>
+<style>*{box-sizing:border-box}
+body{margin:auto;max-width:1600px;height:100dvh;color:#192f42;font:14px/1.45 system-ui,sans-serif;display:flex;flex-direction:column}
+main{flex:1;min-height:0;overflow:auto}
+#paper{display:grid;place-items:center;min-height:100%;width:max-content;min-width:100%}
+svg{display:block}
+section,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+section,footer{margin:0 3%;padding:12px 0;border-top:1px solid #dfe5eb}
+section{height:94px;flex-shrink:0}
+#detail{color:#455a6d;margin-top:3px}
+#stats{white-space:pre-line;font-variant-numeric:tabular-nums;flex:none;text-align:right;font-weight:600}
+.blocked{color:#b43e23}.success{color:#00765c}
+nav{gap:4px}
+button{color:inherit;background:white;border:1px solid #d9e1e9;border-radius:6px;min-width:34px;height:34px;padding:0 9px;font:600 14px system-ui;cursor:pointer}
+button:hover{background:#edf3f7}button:disabled{opacity:.35}
+#play{background:#163b58;color:white;border-color:transparent;min-width:105px}
+#fit[aria-pressed=true]{background:#e5eff7}
+#scenarios{background:#edf2f6;border-radius:8px;padding:3px}
+#scenarios button{background:transparent;border-color:transparent;color:#4c6374;font-size:13px}
+#scenarios button[aria-pressed=true]{color:#102f47;background:white;box-shadow:0 1px 4px #20334c26}
+.node{cursor:pointer;outline:none}.node text{font-weight:600}
+.node :is(path,ellipse,polygon),.edge path{transition:fill .16s,stroke .16s}
+.done :is(path,ellipse,polygon){stroke:#008364;fill:#dff7ee}
+.edge.done polygon{fill:#008364}.edge path{fill:none!important}
+.node.now :is(path,ellipse,polygon){fill:#ffda77;stroke:#ad7100;stroke-width:2}
+.edge.returning :is(path,polygon){stroke:#c3482e;stroke-width:2.5}
+.edge.returning polygon{fill:#c3482e}.edge.returning text{fill:#ae3a25;font-weight:600}
+.edge.flying path{stroke-dasharray:8 4;animation:move .6s linear infinite;stroke-width:2.5}
+@keyframes move{to{stroke-dashoffset:-24}}
+.node.hot :is(path,ellipse,polygon){stroke:#163b58;stroke-width:3}
+.edge.incoming :is(path,polygon){stroke:#007e68;stroke-width:3}
+.edge.outgoing :is(path,polygon){stroke:#df8300;stroke-width:3}
+#tip{position:fixed;max-height:48dvh;overflow:auto;background:white;width:min(350px,94vw);padding:14px;border:1px solid #dbe1e6;border-radius:10px;box-shadow:0 8px 40px #1233;z-index:3;overflow-wrap:anywhere}
+#tip div+div{margin-top:5px}
+@media(max-width:850px){
+ section,footer{padding:9px 0;gap:6px;font-size:13px}
+ section{display:block;height:132px;overflow:auto}
+ #stats{text-align:left;margin-top:6px;font-size:12px}
+ footer{flex-wrap:wrap}
+ #scenarios{width:100%;gap:0}
+ #scenarios button{flex:auto;font-size:12px;padding:0 3px}
+ button{padding:0 5px;min-width:30px}
+ #play{min-width:86px}
+}
+@media(max-height:500px){section{height:75px;overflow:auto}footer{padding:4px 0}}
+@media(prefers-reduced-motion:reduce){.edge.flying path{animation:none}}
+@media(min-width:851px) and (min-height:570px){
+ body{justify-content:center}
+ main{flex:0 1 clamp(250px,25vw,370px)}
+}
+@media(max-width:740px){#e_remark text{transform:translateX(7px)}}
 </style>
-<header><h1><span id="name"></span> <small>Демо</small></h1><select id="mode" aria-label="Режим"></select>
-<nav><button id="prev" aria-label="Предыдущий шаг">‹</button><button id="play"></button><button id="next" aria-label="Следующий шаг">›</button><button id="rate" title="Скорость">1×</button><button id="hide" aria-label="Свернуть или развернуть сводку">⌃</button></nav></header>
-<section id="summary"><div><b id="tag"></b><h2 id="now"></h2><div id="detail"></div></div><div id="progress"><strong id="count"></strong><div id="scale"></div></div></section>
-<aside><div><span style="color:#007454">✓ Пройдено</span><b>● Сейчас</b><span>□ Впереди</span><span>◇× Выбор</span><span>◇+ Параллельно</span><span>◎ Конец</span></div>
-<nav><button id="minus" aria-label="Уменьшить">−</button><button id="fit" title="Уместить всю схему" aria-label="Уместить всю схему">⛶</button><button id="plus" aria-label="Увеличить">+</button></nav></aside>
-<main id="box"><div id="paper"></div></main><div hidden id="tip"></div>
+<main id="box"><div id="paper"></div></main>
+<div id="tip" hidden></div>
+<section aria-live="polite">
+  <div><strong id="tag"></strong><div id="detail"></div></div>
+  <div id="stats"></div>
+</section>
+<footer>
+  <nav id="scenarios" aria-label="Сценарии"></nav>
+  <nav aria-label="Воспроизведение">
+    <button id="prev" aria-label="Предыдущий шаг">‹</button>
+    <button id="play"></button>
+    <button id="next" aria-label="Следующий шаг">›</button>
+    <button id="rate" title="Скорость">1×</button>
+  </nav>
+  <nav aria-label="Масштаб">
+    <button id="minus" aria-label="Уменьшить">−</button>
+    <button id="fit" title="Уместить всю схему" aria-label="Уместить всю схему">⛶</button>
+    <button id="plus" aria-label="Увеличить">+</button>
+  </nav>
+</footer>
 <script>
 const [data,images]=[
   [
@@ -45,21 +84,21 @@ const [data,images]=[
         "states": {
           "start": {
             "actions": [
-              "Запросить снимок"
+              "Отправить запрос"
             ],
             "tip": [
-              "Запросить снимок",
-              "Заказ на снимок",
+              "Отправить запрос",
+              "Заявка",
               "Первый запрос",
               "Ответ №1",
               "Обращение к источнику"
             ],
             "done": [],
             "stage": "Запрос",
-            "owner": "Фотоателье",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [
-              "альбом"
+              "комплект"
             ],
             "events": {
               "Шаг": [
@@ -67,7 +106,7 @@ const [data,images]=[
               ]
             },
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             }
           },
           "empty": {
@@ -84,11 +123,11 @@ const [data,images]=[
             "done": [
               "Запрос"
             ],
-            "stage": "Снимок",
-            "owner": "Фотоателье",
+            "stage": "Результат",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [
-              "альбом"
+              "комплект"
             ],
             "events": {
               "Шаг": [
@@ -96,7 +135,7 @@ const [data,images]=[
               ]
             },
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             }
           },
           "read": {
@@ -113,11 +152,11 @@ const [data,images]=[
             "done": [
               "Запрос"
             ],
-            "stage": "Снимок",
-            "owner": "Фотоателье",
+            "stage": "Результат",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [
-              "альбом"
+              "комплект"
             ],
             "events": {
               "Шаг": [
@@ -125,7 +164,7 @@ const [data,images]=[
               ]
             },
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             }
           },
           "reject": {
@@ -135,18 +174,18 @@ const [data,images]=[
             "tip": [
               "Проверить вложение",
               "Ответ №1",
-              "Нужен снимок",
+              "Нужен результат",
               "Отказ",
               "Проверка содержимого"
             ],
             "done": [
               "Запрос"
             ],
-            "stage": "Снимок",
-            "owner": "Фотоателье",
+            "stage": "Результат",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [
-              "альбом"
+              "комплект"
             ],
             "events": {
               "Шаг": [
@@ -154,7 +193,7 @@ const [data,images]=[
               ]
             },
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             }
           }
         },
@@ -168,16 +207,16 @@ const [data,images]=[
             ],
             "guard": "Пусто",
             "priority": 0,
-            "actor": "Фотоателье",
-            "action": "Запросить снимок",
+            "actor": "Сервис",
+            "action": "Отправить запрос",
             "label": "Пусто",
-            "effect": "Ответ №1 получен, но в нём нет снимка.",
+            "effect": "Ответ №1 получен, но в нём нет результата.",
             "proof": "Пусто",
             "handoff": true,
             "safe": true,
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
-              "build_demo.py:29:29"
+              "build_demo.py:61:61"
             ]
           },
           "back": {
@@ -189,7 +228,7 @@ const [data,images]=[
             ],
             "guard": "Источник доступен",
             "priority": 0,
-            "actor": "Фотоателье",
+            "actor": "Сервис",
             "action": "Сохранить ответ №1",
             "label": "Источник доступен",
             "effect": "Источник восстановился. Сервис снова открывает старый ответ.",
@@ -198,7 +237,7 @@ const [data,images]=[
             "safe": true,
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
-              "build_demo.py:47:47"
+              "build_demo.py:79:79"
             ]
           },
           "old": {
@@ -210,16 +249,16 @@ const [data,images]=[
             ],
             "guard": "Ответ №1",
             "priority": 0,
-            "actor": "Фотоателье",
+            "actor": "Сервис",
             "action": "Прочитать ответ №1",
             "label": "Ответ №1",
-            "effect": "В ответе №1 по-прежнему нет снимка.",
+            "effect": "В ответе №1 по-прежнему нет результата.",
             "proof": "Ответ №1",
             "handoff": true,
             "safe": true,
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
-              "build_demo.py:48:48"
+              "build_demo.py:80:80"
             ]
           },
           "repeat": {
@@ -231,7 +270,7 @@ const [data,images]=[
             ],
             "guard": "Снова пусто",
             "priority": 0,
-            "actor": "Фотоателье",
+            "actor": "Сервис",
             "action": "Проверить вложение",
             "label": "Снова пусто",
             "effect": "Сервис вернулся к ответу №1. Новый запрос не отправлен.",
@@ -240,7 +279,7 @@ const [data,images]=[
             "safe": true,
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
-              "build_demo.py:49:49"
+              "build_demo.py:81:81"
             ]
           }
         },
@@ -249,9 +288,9 @@ const [data,images]=[
         ],
         "stages": [
           "Запрос",
-          "Снимок",
-          "Два файла",
-          "Альбом"
+          "Результат",
+          "Подготовка",
+          "Выдача"
         ],
         "demo": [
           "request",
@@ -265,17 +304,17 @@ const [data,images]=[
         ],
         "version": "Учебная модель",
         "scope": "Источник вернётся в строй. Что произойдёт с пустым ответом?",
-        "human": "Запросить снимок",
-        "goal": "Оба файла доступны в альбоме",
+        "human": "Отправить запрос",
+        "goal": "Получатель открыл оба файла",
         "basis": "Один заказ, первый ответ пуст, источник восстановлен к следующему шагу.",
         "coverage": "Сравнение двух правил повторной обработки одного отказа.",
         "limits": "Новый запрос успешен, остальные операции завершаются. Другие сбои не моделируются.",
         "observations": "Демонстрация на графе без обращения к реальному сервису.",
-        "target": "Получить снимок после временного сбоя.",
-        "delta": "После отказа нужно заново запросить снимок.",
+        "target": "Получить результат после временного сбоя.",
+        "delta": "После отказа нужно заново запросить результат.",
         "progress": "После трёх возвратов показ остановлен. У самого цикла нет выхода.",
         "invariants": [
-          "Пустой ответ не попадает в альбом"
+          "Пустой ответ не попадает в комплект"
         ]
       },
       "suffix": {},
@@ -321,7 +360,7 @@ const [data,images]=[
         "repeat": "reject —repeat→ read —old→ reject"
       },
       "sha256": {
-        "build_demo.py": "bfb30d6a6e03370aa1767c0e664cf6e9fda505dbe7c7c2a239832ea98294f306"
+        "build_demo.py": "7ab2de231847f58a91c500b04bd40c6e943986e9acb9b86019e2913e5fe1505a"
       }
     },
     {
@@ -330,21 +369,21 @@ const [data,images]=[
         "states": {
           "start": {
             "actions": [
-              "Запросить снимок"
+              "Отправить запрос"
             ],
             "tip": [
-              "Запросить снимок",
-              "Заказ на снимок",
+              "Отправить запрос",
+              "Заявка",
               "Первый запрос",
               "Ответ №1",
               "Обращение к источнику"
             ],
             "done": [],
             "stage": "Запрос",
-            "owner": "Фотоателье",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [
-              "альбом"
+              "комплект"
             ],
             "events": {
               "Шаг": [
@@ -352,7 +391,7 @@ const [data,images]=[
               ]
             },
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             }
           },
           "empty": {
@@ -369,11 +408,11 @@ const [data,images]=[
             "done": [
               "Запрос"
             ],
-            "stage": "Снимок",
-            "owner": "Фотоателье",
+            "stage": "Результат",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [
-              "альбом"
+              "комплект"
             ],
             "events": {
               "Шаг": [
@@ -381,7 +420,7 @@ const [data,images]=[
               ]
             },
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             }
           },
           "retry": {
@@ -398,11 +437,11 @@ const [data,images]=[
             "done": [
               "Запрос"
             ],
-            "stage": "Снимок",
-            "owner": "Фотоателье",
+            "stage": "Результат",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [
-              "альбом"
+              "комплект"
             ],
             "events": {
               "Шаг": [
@@ -410,28 +449,28 @@ const [data,images]=[
               ]
             },
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             }
           },
           "verify": {
             "actions": [
-              "Проверить снимок"
+              "Проверить ответ"
             ],
             "tip": [
-              "Проверить снимок",
+              "Проверить ответ",
               "Ответ №2",
               "Текущий заказ",
-              "Пригодный снимок",
+              "Пригодный результат",
               "Проверка содержимого"
             ],
             "done": [
               "Запрос"
             ],
-            "stage": "Снимок",
-            "owner": "Фотоателье",
+            "stage": "Результат",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [
-              "альбом"
+              "комплект"
             ],
             "events": {
               "Шаг": [
@@ -439,30 +478,30 @@ const [data,images]=[
               ]
             },
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             }
           },
           "pair": {
             "actions": [
-              "Создать оригинал",
-              "Создать миниатюру"
+              "Подготовить файл",
+              "Подготовить описание"
             ],
             "tip": [
-              "Создать оригинал и Создать миниатюру",
-              "Проверенный снимок",
+              "Подготовить файл и Подготовить описание",
+              "Проверенный результат",
               "Одна версия",
               "Комплект",
               "Параллельная обработка"
             ],
             "done": [
               "Запрос",
-              "Снимок"
+              "Результат"
             ],
-            "stage": "Два файла",
-            "owner": "Фотоателье",
+            "stage": "Подготовка",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [
-              "альбом"
+              "комплект"
             ],
             "events": {
               "Шаг": [
@@ -470,15 +509,15 @@ const [data,images]=[
               ]
             },
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             }
           },
           "save": {
             "actions": [
-              "Записать в альбом"
+              "Выдать комплект"
             ],
             "tip": [
-              "Записать в альбом",
+              "Выдать комплект",
               "Оба файла",
               "Дождаться обоих",
               "Доступная запись",
@@ -486,14 +525,14 @@ const [data,images]=[
             ],
             "done": [
               "Запрос",
-              "Снимок",
-              "Два файла"
+              "Результат",
+              "Подготовка"
             ],
-            "stage": "Альбом",
-            "owner": "Фотоателье",
+            "stage": "Выдача",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [
-              "альбом"
+              "комплект"
             ],
             "events": {
               "Шаг": [
@@ -501,33 +540,33 @@ const [data,images]=[
               ]
             },
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             }
           },
           "end": {
             "actions": [
-              "Снимок доступен"
+              "Комплект доступен"
             ],
             "tip": [
-              "Снимок доступен",
-              "Альбом",
+              "Комплект доступен",
+              "Выдача",
               "Проверен доступ",
               "Выдача",
               "Чтение обоих файлов"
             ],
             "done": [
               "Запрос",
-              "Снимок",
-              "Два файла",
-              "Альбом"
+              "Результат",
+              "Подготовка",
+              "Выдача"
             ],
             "stage": "",
-            "owner": "Фотоателье",
+            "owner": "Сервис",
             "wake": "Следующий шаг сценария",
             "owed": [],
             "events": {},
             "checks": {
-              "Пустой ответ не попадает в альбом": true
+              "Пустой ответ не попадает в комплект": true
             },
             "terminal": "goal",
             "receipt": "Оба файла доступны"
@@ -543,16 +582,16 @@ const [data,images]=[
             ],
             "guard": "Пусто",
             "priority": 0,
-            "actor": "Фотоателье",
-            "action": "Запросить снимок",
+            "actor": "Сервис",
+            "action": "Отправить запрос",
             "label": "Пусто",
-            "effect": "Ответ №1 получен, но в нём нет снимка.",
+            "effect": "Ответ №1 получен, но в нём нет результата.",
             "proof": "Пусто",
             "handoff": true,
             "safe": true,
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
-              "build_demo.py:29:29"
+              "build_demo.py:61:61"
             ]
           },
           "back": {
@@ -564,7 +603,7 @@ const [data,images]=[
             ],
             "guard": "Источник доступен",
             "priority": 0,
-            "actor": "Фотоателье",
+            "actor": "Сервис",
             "action": "Сохранить ответ №1",
             "label": "Источник доступен",
             "effect": "Источник восстановился. Пустой ответ не закрывает заказ.",
@@ -573,7 +612,7 @@ const [data,images]=[
             "safe": true,
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
-              "build_demo.py:47:47"
+              "build_demo.py:79:79"
             ]
           },
           "fresh": {
@@ -585,7 +624,7 @@ const [data,images]=[
             ],
             "guard": "Ответ №2",
             "priority": 0,
-            "actor": "Фотоателье",
+            "actor": "Сервис",
             "action": "Запросить заново",
             "label": "Ответ №2",
             "effect": "Второй запрос принёс новый ответ. Проверяем содержимое.",
@@ -594,7 +633,7 @@ const [data,images]=[
             "safe": true,
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
-              "build_demo.py:38:38"
+              "build_demo.py:70:70"
             ]
           },
           "valid": {
@@ -604,18 +643,18 @@ const [data,images]=[
             "cases": [
               "далее"
             ],
-            "guard": "Снимок есть",
+            "guard": "Результат есть",
             "priority": 0,
-            "actor": "Фотоателье",
-            "action": "Проверить снимок",
-            "label": "Снимок есть",
-            "effect": "Ответ №2 содержит снимок. Готовим оба файла одной версии.",
-            "proof": "Снимок есть",
+            "actor": "Сервис",
+            "action": "Проверить ответ",
+            "label": "Результат есть",
+            "effect": "Ответ №2 содержит результат. Готовим оба файла одной версии.",
+            "proof": "Результат есть",
             "handoff": true,
             "safe": true,
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
-              "build_demo.py:39:39"
+              "build_demo.py:71:71"
             ]
           },
           "join": {
@@ -627,16 +666,16 @@ const [data,images]=[
             ],
             "guard": "Оба готовы",
             "priority": 0,
-            "actor": "Фотоателье",
-            "action": "Создать оригинал и Создать миниатюру",
+            "actor": "Сервис",
+            "action": "Подготовить файл и Подготовить описание",
             "label": "Оба готовы",
-            "effect": "Оригинал и миниатюра готовы. Можно сохранить комплект.",
+            "effect": "Файл и описание готовы. Можно сохранить комплект.",
             "proof": "Оба готовы",
             "handoff": true,
             "safe": true,
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
-              "build_demo.py:40:40"
+              "build_demo.py:72:72"
             ]
           },
           "give": {
@@ -648,19 +687,19 @@ const [data,images]=[
             ],
             "guard": "Доступ есть",
             "priority": 0,
-            "actor": "Фотоателье",
-            "action": "Записать в альбом",
+            "actor": "Сервис",
+            "action": "Выдать комплект",
             "label": "Доступ есть",
-            "effect": "Оригинал и миниатюра доступны в альбоме.",
+            "effect": "Файл и описание доступны в комплекте.",
             "proof": "Доступ есть",
             "handoff": true,
             "safe": true,
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
-              "build_demo.py:41:41"
+              "build_demo.py:73:73"
             ],
             "settled": [
-              "альбом"
+              "комплект"
             ]
           }
         },
@@ -669,9 +708,9 @@ const [data,images]=[
         ],
         "stages": [
           "Запрос",
-          "Снимок",
-          "Два файла",
-          "Альбом"
+          "Результат",
+          "Подготовка",
+          "Выдача"
         ],
         "demo": [
           "request",
@@ -683,17 +722,17 @@ const [data,images]=[
         ],
         "version": "Учебная модель",
         "scope": "Пустой ответ вызывает новый запрос после восстановления источника.",
-        "human": "Запросить снимок",
-        "goal": "Оба файла доступны в альбоме",
+        "human": "Отправить запрос",
+        "goal": "Получатель открыл оба файла",
         "basis": "Один заказ, первый ответ пуст, источник восстановлен к следующему шагу.",
         "coverage": "Сравнение двух правил повторной обработки одного отказа.",
         "limits": "Новый запрос успешен, остальные операции завершаются. Другие сбои не моделируются.",
         "observations": "Демонстрация на графе без обращения к реальному сервису.",
-        "target": "Получить снимок после временного сбоя.",
+        "target": "Получить результат после временного сбоя.",
         "delta": "Получен новый ответ.",
         "progress": "Путь конечен при заданных допущениях.",
         "invariants": [
-          "Пустой ответ не попадает в альбом"
+          "Пустой ответ не попадает в комплект"
         ]
       },
       "suffix": {},
@@ -758,22 +797,359 @@ const [data,images]=[
       "witness": {},
       "loops": {},
       "sha256": {
-        "build_demo.py": "bfb30d6a6e03370aa1767c0e664cf6e9fda505dbe7c7c2a239832ea98294f306"
+        "build_demo.py": "7ab2de231847f58a91c500b04bd40c6e943986e9acb9b86019e2913e5fe1505a"
       }
+    },
+    {
+      "model": {
+        "title": "Замечание",
+        "states": {
+          "prepare": {
+            "actions": [
+              "Подготовить результат"
+            ],
+            "tip": [
+              "Подготовить результат",
+              "Заявка или замечание",
+              "Текущая версия",
+              "Результат для проверки",
+              "Подготовка или доработка"
+            ],
+            "done": [],
+            "stage": "Подготовка",
+            "owner": "Сервис",
+            "wake": "Следующий шаг сценария",
+            "owed": [
+              "выдача"
+            ],
+            "events": {
+              "Шаг": [
+                "далее"
+              ]
+            },
+            "checks": {
+              "Выдача только после приёмки": true
+            }
+          },
+          "check": {
+            "actions": [
+              "Проверить"
+            ],
+            "tip": [
+              "Проверить",
+              "Новая версия",
+              "Все условия выполнены?",
+              "Приёмка или замечание",
+              "Сверка с требованиями"
+            ],
+            "done": [
+              "Подготовка"
+            ],
+            "stage": "Проверка",
+            "owner": "Сервис",
+            "wake": "Следующий шаг сценария",
+            "owed": [
+              "выдача"
+            ],
+            "events": {
+              "Шаг": [
+                "годно",
+                "дефект"
+              ]
+            },
+            "checks": {
+              "Выдача только после приёмки": true
+            }
+          },
+          "accept": {
+            "actions": [
+              "Принять"
+            ],
+            "tip": [
+              "Принять",
+              "Проверка пройдена",
+              "Нет замечаний",
+              "Принятая версия",
+              "Фиксация решения"
+            ],
+            "done": [
+              "Подготовка",
+              "Проверка"
+            ],
+            "stage": "Выдача",
+            "owner": "Сервис",
+            "wake": "Следующий шаг сценария",
+            "owed": [
+              "выдача"
+            ],
+            "events": {
+              "Шаг": [
+                "далее"
+              ]
+            },
+            "checks": {
+              "Выдача только после приёмки": true
+            }
+          },
+          "end": {
+            "actions": [
+              "Выдать результат"
+            ],
+            "tip": [
+              "Выдать результат",
+              "Принятая версия",
+              "Доступ подтверждён",
+              "Результат выдан",
+              "Проверка доступа получателя"
+            ],
+            "done": [
+              "Подготовка",
+              "Проверка",
+              "Выдача"
+            ],
+            "stage": "",
+            "owner": "Сервис",
+            "wake": "Следующий шаг сценария",
+            "owed": [],
+            "events": {},
+            "checks": {
+              "Выдача только после приёмки": true
+            },
+            "terminal": "goal",
+            "receipt": "Доступ подтверждён"
+          }
+        },
+        "edges": {
+          "submit": {
+            "src": "prepare",
+            "dst": "check",
+            "event": "Шаг",
+            "cases": [
+              "далее"
+            ],
+            "guard": "Готово",
+            "priority": 0,
+            "actor": "Сервис",
+            "action": "Подготовить результат",
+            "label": "Готово",
+            "effect": "Проверяем подготовленный результат.",
+            "proof": "Готово",
+            "handoff": true,
+            "safe": true,
+            "recovery": "Вне сценария перезапуск не моделируется",
+            "refs": [
+              "build_demo.py:32:32"
+            ]
+          },
+          "approve": {
+            "src": "check",
+            "dst": "accept",
+            "event": "Шаг",
+            "cases": [
+              "годно"
+            ],
+            "guard": "Принято",
+            "priority": 0,
+            "actor": "Сервис",
+            "action": "Проверить",
+            "label": "Принято",
+            "effect": "Замечаний нет. Версию можно выдать.",
+            "proof": "Принято",
+            "handoff": true,
+            "safe": true,
+            "recovery": "Вне сценария перезапуск не моделируется",
+            "refs": [
+              "build_demo.py:33:33"
+            ]
+          },
+          "give": {
+            "src": "accept",
+            "dst": "end",
+            "event": "Шаг",
+            "cases": [
+              "далее"
+            ],
+            "guard": "Доступ есть",
+            "priority": 0,
+            "actor": "Сервис",
+            "action": "Принять",
+            "label": "Доступ есть",
+            "effect": "Результат доступен получателю.",
+            "proof": "Доступ есть",
+            "handoff": true,
+            "safe": true,
+            "recovery": "Вне сценария перезапуск не моделируется",
+            "refs": [
+              "build_demo.py:73:73"
+            ],
+            "settled": [
+              "выдача"
+            ]
+          },
+          "remark": {
+            "src": "check",
+            "dst": "prepare",
+            "event": "Шаг",
+            "cases": [
+              "дефект"
+            ],
+            "guard": "Замечание",
+            "priority": 0,
+            "actor": "Сервис",
+            "action": "Проверить",
+            "label": "Замечание",
+            "effect": "Обнаружен дефект. Нужна доработка и повторная проверка.",
+            "proof": "Замечание",
+            "handoff": true,
+            "safe": true,
+            "recovery": "Вне сценария перезапуск не моделируется",
+            "refs": [
+              "build_demo.py:35:35"
+            ]
+          }
+        },
+        "starts": [
+          "prepare"
+        ],
+        "stages": [
+          "Подготовка",
+          "Проверка",
+          "Выдача"
+        ],
+        "demo": [
+          "submit",
+          "remark",
+          "submit",
+          "remark",
+          "submit"
+        ],
+        "version": "Учебная модель",
+        "scope": "Одна проверка может вернуть результат на доработку.",
+        "human": "Подать заявку",
+        "goal": "Доступ к принятому результату",
+        "basis": "Номер версии не влияет на выбор следующего действия.",
+        "coverage": "Приёмка или обоснованное замечание при каждой проверке.",
+        "limits": "Нет гарантии, что очередная правка устранит все дефекты.",
+        "observations": "Сравнение двух проекций одного процесса.",
+        "target": "Выдача результата",
+        "delta": "Возвращаем одно допустимое правило перехода.",
+        "progress": "Замечания могут возникать снова. Существует и путь к выдаче.",
+        "invariants": [
+          "Выдача только после приёмки"
+        ],
+        "exclude_future": {
+          "remark": {
+            "reason": "Для сравнения считаем, что каждую версию принимают",
+            "risk": "Скрыт законный возврат на доработку"
+          }
+        }
+      },
+      "suffix": {
+        "can": [
+          "accept",
+          "check",
+          "end",
+          "prepare"
+        ],
+        "must": [
+          "accept",
+          "check",
+          "end",
+          "prepare"
+        ],
+        "complete": [
+          "accept",
+          "check",
+          "end",
+          "prepare"
+        ],
+        "blocked": [],
+        "restore": {
+          "remark": {
+            "lost": [
+              "check",
+              "prepare"
+            ],
+            "gained": []
+          }
+        }
+      },
+      "frames": [
+        "prepare",
+        "check",
+        "prepare",
+        "check",
+        "prepare",
+        "check"
+      ],
+      "note": "Цикл",
+      "warning": false,
+      "active": [
+        "approve",
+        "give",
+        "remark",
+        "submit"
+      ],
+      "reachable": [
+        "accept",
+        "check",
+        "end",
+        "prepare"
+      ],
+      "can": [
+        "accept",
+        "check",
+        "end",
+        "prepare"
+      ],
+      "must": [
+        "accept",
+        "end"
+      ],
+      "complete": [
+        "accept",
+        "end"
+      ],
+      "issues": [],
+      "unknown": [],
+      "unsafe": [],
+      "witness": {
+        "check": "prepare —submit→ check | check —remark→ prepare —submit→ check · цикл к check",
+        "prepare": "prepare | prepare —submit→ check —remark→ prepare · цикл к prepare"
+      },
+      "loops": {
+        "remark": "check —remark→ prepare —submit→ check",
+        "submit": "prepare —submit→ check —remark→ prepare"
+      },
+      "sha256": {
+        "build_demo.py": "7ab2de231847f58a91c500b04bd40c6e943986e9acb9b86019e2913e5fe1505a"
+      },
+      "baseline": [
+        "submit",
+        "approve",
+        "give"
+      ]
     }
   ],
   [
     [
-      "\u003csvg width=\"1033pt\" height=\"103pt\"\n viewBox=\"0.00 0.00 1033.00 103.00\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\u003cg id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(30.24 73.18)\">\n\u003cpolygon fill=\"white\" stroke=\"none\" points=\"-30.24,30.24 -30.24,-73.18 1002.3,-73.18 1002.3,30.24 -30.24,30.24\"/>\n\n\u003cg id=\"e_request\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M146.9,-24.94C167.52,-24.94 190.24,-24.94 211.76,-24.94\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"211.54,-27.57 219.04,-24.94 211.54,-22.32 211.54,-27.57\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"184.17\" y=\"-28.54\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_back\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M384.24,-24.94C427.48,-24.94 480.96,-24.94 525.63,-24.94\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"525.62,-27.57 533.12,-24.94 525.62,-22.32 525.62,-27.57\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"459.91\" y=\"-28.54\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Источник доступен\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_old\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M698.48,-24.94C730.43,-24.94 767.31,-24.94 800.12,-24.94\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"800.02,-27.57 807.52,-24.94 800.02,-22.32 800.02,-27.57\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"754\" y=\"-28.54\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_repeat\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M814.2,-6.27C805.74,-4.74 797.22,-3.44 789,-2.54 758.07,0.85 749.92,0.85 718.99,-2.54 713.85,-3.1 708.6,-3.82 703.31,-4.65\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"702.91,-2.06 695.95,-5.9 703.79,-7.24 702.91,-2.06\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"754\" y=\"-6.14\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Снова пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"instart\" class=\"node s_start\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M134.5,-42.94C134.5,-42.94 12,-42.94 12,-42.94 6,-42.94 0,-36.94 0,-30.94 0,-30.94 0,-18.94 0,-18.94 0,-12.94 6,-6.94 12,-6.94 12,-6.94 134.5,-6.94 134.5,-6.94 140.5,-6.94 146.5,-12.94 146.5,-18.94 146.5,-18.94 146.5,-30.94 146.5,-30.94 146.5,-36.94 140.5,-42.94 134.5,-42.94\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"73.25\" y=\"-20.74\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Запросить снимок\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inempty\" class=\"node s_empty\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M371.9,-42.94C371.9,-42.94 233.84,-42.94 233.84,-42.94 227.84,-42.94 221.84,-36.94 221.84,-30.94 221.84,-30.94 221.84,-18.94 221.84,-18.94 221.84,-12.94 227.84,-6.94 233.84,-6.94 233.84,-6.94 371.9,-6.94 371.9,-6.94 377.9,-6.94 383.9,-12.94 383.9,-18.94 383.9,-18.94 383.9,-30.94 383.9,-30.94 383.9,-36.94 377.9,-42.94 371.9,-42.94\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"302.87\" y=\"-20.74\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Сохранить ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inread\" class=\"node s_read\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M685.99,-42.94C685.99,-42.94 547.92,-42.94 547.92,-42.94 541.92,-42.94 535.92,-36.94 535.92,-30.94 535.92,-30.94 535.92,-18.94 535.92,-18.94 535.92,-12.94 541.92,-6.94 547.92,-6.94 547.92,-6.94 685.99,-6.94 685.99,-6.94 691.99,-6.94 697.99,-12.94 697.99,-18.94 697.99,-18.94 697.99,-30.94 697.99,-30.94 697.99,-36.94 691.99,-42.94 685.99,-42.94\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"616.96\" y=\"-20.74\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Прочитать ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inreject\" class=\"node s_reject\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M960.06,-42.94C960.06,-42.94 822,-42.94 822,-42.94 816,-42.94 810,-36.94 810,-30.94 810,-30.94 810,-18.94 810,-18.94 810,-12.94 816,-6.94 822,-6.94 822,-6.94 960.06,-6.94 960.06,-6.94 966.06,-6.94 972.06,-12.94 972.06,-18.94 972.06,-18.94 972.06,-30.94 972.06,-30.94 972.06,-36.94 966.06,-42.94 960.06,-42.94\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"891.03\" y=\"-20.74\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Проверить вложение\u003c/text>\n\u003c/g>\n\u003c/g>\n\u003c/svg>\n",
-      "\u003csvg width=\"252pt\" height=\"374pt\"\n viewBox=\"0.00 0.00 252.00 374.00\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\u003cg id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(30.24 343.44)\">\n\u003cpolygon fill=\"white\" stroke=\"none\" points=\"-30.24,30.24 -30.24,-343.44 221.29,-343.44 221.29,30.24 -30.24,30.24\"/>\n\n\u003cg id=\"e_request\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M81.03,-276.77C81.03,-263.64 81.03,-245.4 81.03,-230.44\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"83.66,-230.87 81.03,-223.37 78.41,-230.87 83.66,-230.87\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"97.7\" y=\"-245.4\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_back\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M81.03,-184.37C81.03,-171.24 81.03,-153 81.03,-138.04\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"83.66,-138.47 81.03,-130.97 78.41,-138.47 83.66,-138.47\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"136.04\" y=\"-153\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Источник доступен\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_old\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M50.19,-91.91C43.16,-86.33 36.6,-79.47 32.68,-71.4 27.55,-60.84 32.86,-50.92 41.57,-42.6\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"43.03,-44.81 47.1,-37.98 39.66,-40.78 43.03,-44.81\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"59.36\" y=\"-60.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_repeat\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M86.56,-36.4C89.15,-46.56 91.4,-59.66 90.03,-71.4 89.61,-74.98 88.98,-78.71 88.24,-82.37\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"85.7,-81.73 86.6,-89.63 90.82,-82.89 85.7,-81.73\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"125.45\" y=\"-60.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Снова пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"instart\" class=\"node s_start\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M142.28,-313.2C142.28,-313.2 19.78,-313.2 19.78,-313.2 13.78,-313.2 7.78,-307.2 7.78,-301.2 7.78,-301.2 7.78,-289.2 7.78,-289.2 7.78,-283.2 13.78,-277.2 19.78,-277.2 19.78,-277.2 142.28,-277.2 142.28,-277.2 148.28,-277.2 154.28,-283.2 154.28,-289.2 154.28,-289.2 154.28,-301.2 154.28,-301.2 154.28,-307.2 148.28,-313.2 142.28,-313.2\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"81.03\" y=\"-291\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Запросить снимок\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inempty\" class=\"node s_empty\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M150.06,-220.8C150.06,-220.8 12,-220.8 12,-220.8 6,-220.8 0,-214.8 0,-208.8 0,-208.8 0,-196.8 0,-196.8 0,-190.8 6,-184.8 12,-184.8 12,-184.8 150.06,-184.8 150.06,-184.8 156.06,-184.8 162.06,-190.8 162.06,-196.8 162.06,-196.8 162.06,-208.8 162.06,-208.8 162.06,-214.8 156.06,-220.8 150.06,-220.8\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"81.03\" y=\"-198.6\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Сохранить ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inread\" class=\"node s_read\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M150.06,-128.4C150.06,-128.4 12,-128.4 12,-128.4 6,-128.4 0,-122.4 0,-116.4 0,-116.4 0,-104.4 0,-104.4 0,-98.4 6,-92.4 12,-92.4 12,-92.4 150.06,-92.4 150.06,-92.4 156.06,-92.4 162.06,-98.4 162.06,-104.4 162.06,-104.4 162.06,-116.4 162.06,-116.4 162.06,-122.4 156.06,-128.4 150.06,-128.4\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"81.03\" y=\"-106.2\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Прочитать ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inreject\" class=\"node s_reject\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M150.06,-36C150.06,-36 12,-36 12,-36 6,-36 0,-30 0,-24 0,-24 0,-12 0,-12 0,-6 6,0 12,0 12,0 150.06,0 150.06,0 156.06,0 162.06,-6 162.06,-12 162.06,-12 162.06,-24 162.06,-24 162.06,-30 156.06,-36 150.06,-36\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"81.03\" y=\"-13.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Проверить вложение\u003c/text>\n\u003c/g>\n\u003c/g>\n\u003c/svg>\n"
+      "\u003csvg width=\"1033pt\" height=\"103pt\"\n viewBox=\"0.00 0.00 1033.00 103.00\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\u003cg id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(30.24 73.18)\">\n\u003cpolygon fill=\"white\" stroke=\"none\" points=\"-30.24,30.24 -30.24,-73.18 1002.3,-73.18 1002.3,30.24 -30.24,30.24\"/>\n\n\u003cg id=\"e_request\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M146.9,-24.94C167.52,-24.94 190.24,-24.94 211.76,-24.94\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"211.54,-27.57 219.04,-24.94 211.54,-22.32 211.54,-27.57\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"184.17\" y=\"-28.54\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_back\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M384.24,-24.94C427.48,-24.94 480.96,-24.94 525.63,-24.94\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"525.62,-27.57 533.12,-24.94 525.62,-22.32 525.62,-27.57\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"459.91\" y=\"-28.54\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Источник доступен\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_old\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M698.48,-24.94C730.43,-24.94 767.31,-24.94 800.12,-24.94\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"800.02,-27.57 807.52,-24.94 800.02,-22.32 800.02,-27.57\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"754\" y=\"-28.54\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_repeat\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M814.2,-6.27C805.74,-4.74 797.22,-3.44 789,-2.54 758.07,0.85 749.92,0.85 718.99,-2.54 713.85,-3.1 708.6,-3.82 703.31,-4.65\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"702.91,-2.06 695.95,-5.9 703.79,-7.24 702.91,-2.06\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"754\" y=\"-6.14\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Снова пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"instart\" class=\"node s_start\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M134.5,-42.94C134.5,-42.94 12,-42.94 12,-42.94 6,-42.94 0,-36.94 0,-30.94 0,-30.94 0,-18.94 0,-18.94 0,-12.94 6,-6.94 12,-6.94 12,-6.94 134.5,-6.94 134.5,-6.94 140.5,-6.94 146.5,-12.94 146.5,-18.94 146.5,-18.94 146.5,-30.94 146.5,-30.94 146.5,-36.94 140.5,-42.94 134.5,-42.94\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"73.25\" y=\"-20.74\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Отправить запрос\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inempty\" class=\"node s_empty\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M371.9,-42.94C371.9,-42.94 233.84,-42.94 233.84,-42.94 227.84,-42.94 221.84,-36.94 221.84,-30.94 221.84,-30.94 221.84,-18.94 221.84,-18.94 221.84,-12.94 227.84,-6.94 233.84,-6.94 233.84,-6.94 371.9,-6.94 371.9,-6.94 377.9,-6.94 383.9,-12.94 383.9,-18.94 383.9,-18.94 383.9,-30.94 383.9,-30.94 383.9,-36.94 377.9,-42.94 371.9,-42.94\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"302.87\" y=\"-20.74\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Сохранить ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inread\" class=\"node s_read\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M685.99,-42.94C685.99,-42.94 547.92,-42.94 547.92,-42.94 541.92,-42.94 535.92,-36.94 535.92,-30.94 535.92,-30.94 535.92,-18.94 535.92,-18.94 535.92,-12.94 541.92,-6.94 547.92,-6.94 547.92,-6.94 685.99,-6.94 685.99,-6.94 691.99,-6.94 697.99,-12.94 697.99,-18.94 697.99,-18.94 697.99,-30.94 697.99,-30.94 697.99,-36.94 691.99,-42.94 685.99,-42.94\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"616.96\" y=\"-20.74\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Прочитать ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inreject\" class=\"node s_reject\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M960.06,-42.94C960.06,-42.94 822,-42.94 822,-42.94 816,-42.94 810,-36.94 810,-30.94 810,-30.94 810,-18.94 810,-18.94 810,-12.94 816,-6.94 822,-6.94 822,-6.94 960.06,-6.94 960.06,-6.94 966.06,-6.94 972.06,-12.94 972.06,-18.94 972.06,-18.94 972.06,-30.94 972.06,-30.94 972.06,-36.94 966.06,-42.94 960.06,-42.94\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"891.03\" y=\"-20.74\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Проверить вложение\u003c/text>\n\u003c/g>\n\u003c/g>\n\u003c/svg>\n",
+      "\u003csvg width=\"252pt\" height=\"374pt\"\n viewBox=\"0.00 0.00 252.00 374.00\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\u003cg id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(30.24 343.44)\">\n\u003cpolygon fill=\"white\" stroke=\"none\" points=\"-30.24,30.24 -30.24,-343.44 221.29,-343.44 221.29,30.24 -30.24,30.24\"/>\n\n\u003cg id=\"e_request\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M81.03,-276.77C81.03,-263.64 81.03,-245.4 81.03,-230.44\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"83.66,-230.87 81.03,-223.37 78.41,-230.87 83.66,-230.87\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"97.7\" y=\"-245.4\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_back\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M81.03,-184.37C81.03,-171.24 81.03,-153 81.03,-138.04\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"83.66,-138.47 81.03,-130.97 78.41,-138.47 83.66,-138.47\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"136.04\" y=\"-153\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Источник доступен\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_old\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M50.19,-91.91C43.16,-86.33 36.6,-79.47 32.68,-71.4 27.55,-60.84 32.86,-50.92 41.57,-42.6\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"43.03,-44.81 47.1,-37.98 39.66,-40.78 43.03,-44.81\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"59.36\" y=\"-60.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_repeat\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M86.56,-36.4C89.15,-46.56 91.4,-59.66 90.03,-71.4 89.61,-74.98 88.98,-78.71 88.24,-82.37\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"85.7,-81.73 86.6,-89.63 90.82,-82.89 85.7,-81.73\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"125.45\" y=\"-60.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Снова пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"instart\" class=\"node s_start\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M142.28,-313.2C142.28,-313.2 19.78,-313.2 19.78,-313.2 13.78,-313.2 7.78,-307.2 7.78,-301.2 7.78,-301.2 7.78,-289.2 7.78,-289.2 7.78,-283.2 13.78,-277.2 19.78,-277.2 19.78,-277.2 142.28,-277.2 142.28,-277.2 148.28,-277.2 154.28,-283.2 154.28,-289.2 154.28,-289.2 154.28,-301.2 154.28,-301.2 154.28,-307.2 148.28,-313.2 142.28,-313.2\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"81.03\" y=\"-291\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Отправить запрос\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inempty\" class=\"node s_empty\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M150.06,-220.8C150.06,-220.8 12,-220.8 12,-220.8 6,-220.8 0,-214.8 0,-208.8 0,-208.8 0,-196.8 0,-196.8 0,-190.8 6,-184.8 12,-184.8 12,-184.8 150.06,-184.8 150.06,-184.8 156.06,-184.8 162.06,-190.8 162.06,-196.8 162.06,-196.8 162.06,-208.8 162.06,-208.8 162.06,-214.8 156.06,-220.8 150.06,-220.8\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"81.03\" y=\"-198.6\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Сохранить ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inread\" class=\"node s_read\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M150.06,-128.4C150.06,-128.4 12,-128.4 12,-128.4 6,-128.4 0,-122.4 0,-116.4 0,-116.4 0,-104.4 0,-104.4 0,-98.4 6,-92.4 12,-92.4 12,-92.4 150.06,-92.4 150.06,-92.4 156.06,-92.4 162.06,-98.4 162.06,-104.4 162.06,-104.4 162.06,-116.4 162.06,-116.4 162.06,-122.4 156.06,-128.4 150.06,-128.4\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"81.03\" y=\"-106.2\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Прочитать ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inreject\" class=\"node s_reject\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M150.06,-36C150.06,-36 12,-36 12,-36 6,-36 0,-30 0,-24 0,-24 0,-12 0,-12 0,-6 6,0 12,0 12,0 150.06,0 150.06,0 156.06,0 162.06,-6 162.06,-12 162.06,-12 162.06,-24 162.06,-24 162.06,-30 156.06,-36 150.06,-36\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"81.03\" y=\"-13.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Проверить вложение\u003c/text>\n\u003c/g>\n\u003c/g>\n\u003c/svg>\n"
     ],
     [
-      "\u003csvg width=\"1964pt\" height=\"164pt\"\n viewBox=\"0.00 0.00 1964.00 164.00\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\u003cg id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(30.24 134.24)\">\n\u003cpolygon fill=\"white\" stroke=\"none\" points=\"-30.24,30.24 -30.24,-134.24 1934.09,-134.24 1934.09,30.24 -30.24,30.24\"/>\n\n\u003cg id=\"e_request\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M146.9,-51C167.52,-51 190.24,-51 211.76,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"211.54,-53.63 219.04,-51 211.54,-48.38 211.54,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"184.17\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_back\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M384.22,-51C427.94,-51 481.92,-51 525.93,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"525.76,-53.63 533.26,-51 525.76,-48.38 525.76,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"459.91\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Источник доступен\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_fresh\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M682.79,-51C709.55,-51 740.06,-51 767.63,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"767.55,-53.63 775.05,-51 767.55,-48.38 767.55,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"730.1\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Ответ №2\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_valid\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M924.75,-51C960.29,-51 1000.76,-51 1026.12,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1025.99,-53.63 1033.49,-51 1025.99,-48.38 1025.99,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"980.28\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Снимок есть\u003c/text>\n\u003c/g>\n\n\u003cg id=\"edge5\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1065.49,-54.23C1075.49,-56.84 1090.52,-60.77 1106.64,-64.98\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1105.64,-67.43 1113.56,-66.79 1106.96,-62.35 1105.64,-67.43\"/>\n\u003c/g>\n\n\u003cg id=\"edge7\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1065.49,-47.95C1074.61,-45.71 1087.91,-42.43 1102.4,-38.86\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1102.77,-41.48 1109.42,-37.13 1101.51,-36.38 1102.77,-41.48\"/>\n\u003c/g>\n\n\u003cg id=\"e_join\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1340.66,-51C1361.34,-51 1399.4,-51 1435.11,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1434.92,-53.63 1442.42,-51 1434.92,-48.38 1434.92,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1392.6\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Оба готовы\u003c/text>\n\u003c/g>\n\n\u003cg id=\"edge6\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1260.41,-67.37C1275.49,-63.43 1290.28,-59.57 1301.7,-56.59\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1302.08,-59.2 1308.67,-54.77 1300.75,-54.12 1302.08,-59.2\"/>\n\u003c/g>\n\n\u003cg id=\"edge8\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1264.71,-36.62C1278.06,-39.91 1290.96,-43.09 1301.21,-45.61\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1300.47,-48.13 1308.38,-47.38 1301.72,-43.03 1300.47,-48.13\"/>\n\u003c/g>\n\n\u003cg id=\"e_give\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1596.27,-51C1627.29,-51 1663.85,-51 1697.63,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1697.38,-53.63 1704.88,-51 1697.38,-48.38 1697.38,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1651.67\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Доступ есть\u003c/text>\n\u003c/g>\n\n\u003cg id=\"instart\" class=\"node s_start\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M134.5,-69C134.5,-69 12,-69 12,-69 6,-69 0,-63 0,-57 0,-57 0,-45 0,-45 0,-39 6,-33 12,-33 12,-33 134.5,-33 134.5,-33 140.5,-33 146.5,-39 146.5,-45 146.5,-45 146.5,-57 146.5,-57 146.5,-63 140.5,-69 134.5,-69\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"73.25\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Запросить снимок\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inempty\" class=\"node s_empty\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M371.9,-69C371.9,-69 233.84,-69 233.84,-69 227.84,-69 221.84,-63 221.84,-57 221.84,-57 221.84,-45 221.84,-45 221.84,-39 227.84,-33 233.84,-33 233.84,-33 371.9,-33 371.9,-33 377.9,-33 383.9,-39 383.9,-45 383.9,-45 383.9,-57 383.9,-57 383.9,-63 377.9,-69 371.9,-69\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"302.87\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Сохранить ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inretry\" class=\"node s_retry\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M670.42,-69C670.42,-69 547.92,-69 547.92,-69 541.92,-69 535.92,-63 535.92,-57 535.92,-57 535.92,-45 535.92,-45 535.92,-39 541.92,-33 547.92,-33 547.92,-33 670.42,-33 670.42,-33 676.42,-33 682.42,-39 682.42,-45 682.42,-45 682.42,-57 682.42,-57 682.42,-63 676.42,-69 670.42,-69\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"609.17\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Запросить заново\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inverify\" class=\"node s_verify\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M912.27,-69C912.27,-69 789.77,-69 789.77,-69 783.77,-69 777.77,-63 777.77,-57 777.77,-57 777.77,-45 777.77,-45 777.77,-39 783.77,-33 789.77,-33 789.77,-33 912.27,-33 912.27,-33 918.27,-33 924.27,-39 924.27,-45 924.27,-45 924.27,-57 924.27,-57 924.27,-63 918.27,-69 912.27,-69\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"851.02\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Проверить снимок\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inpair\" class=\"node s_pair\">\n\n\u003cpolygon fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" points=\"1052.13,-66.84 1036.29,-51 1052.13,-35.16 1067.97,-51 1052.13,-66.84\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1052.13\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">+\u003c/text>\n\u003c/g>\n\n\u003cg id=\"outpair\" class=\"node s_pair\">\n\n\u003cpolygon fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" points=\"1324.08,-66.84 1308.24,-51 1324.08,-35.16 1339.92,-51 1324.08,-66.84\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1324.08\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">+\u003c/text>\n\u003c/g>\n\n\u003cg id=\"apair_0\" class=\"node s_pair\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M1249.36,-104C1249.36,-104 1126.86,-104 1126.86,-104 1120.86,-104 1114.86,-98 1114.86,-92 1114.86,-92 1114.86,-80 1114.86,-80 1114.86,-74 1120.86,-68 1126.86,-68 1126.86,-68 1249.36,-68 1249.36,-68 1255.36,-68 1261.36,-74 1261.36,-80 1261.36,-80 1261.36,-92 1261.36,-92 1261.36,-98 1255.36,-104 1249.36,-104\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1188.11\" y=\"-81.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Создать оригинал\u003c/text>\n\u003c/g>\n\n\u003cg id=\"apair_1\" class=\"node s_pair\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M1253.24,-36C1253.24,-36 1122.97,-36 1122.97,-36 1116.97,-36 1110.97,-30 1110.97,-24 1110.97,-24 1110.97,-12 1110.97,-12 1110.97,-6 1116.97,0 1122.97,0 1122.97,0 1253.24,0 1253.24,0 1259.24,0 1265.24,-6 1265.24,-12 1265.24,-12 1265.24,-24 1265.24,-24 1265.24,-30 1259.24,-36 1253.24,-36\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1188.11\" y=\"-13.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Создать миниатюру\u003c/text>\n\u003c/g>\n\n\u003cg id=\"insave\" class=\"node s_save\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M1583.66,-69C1583.66,-69 1457.27,-69 1457.27,-69 1451.27,-69 1445.27,-63 1445.27,-57 1445.27,-57 1445.27,-45 1445.27,-45 1445.27,-39 1451.27,-33 1457.27,-33 1457.27,-33 1583.66,-33 1583.66,-33 1589.66,-33 1595.66,-39 1595.66,-45 1595.66,-45 1595.66,-57 1595.66,-57 1595.66,-63 1589.66,-69 1583.66,-69\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1520.46\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Записать в альбом\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inend\" class=\"node s_end\">\n\n\u003cellipse fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" cx=\"1805.76\" cy=\"-51\" rx=\"98.09\" ry=\"25.12\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1805.76\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Снимок доступен\u003c/text>\n\u003c/g>\n\u003c/g>\n\u003c/svg>\n",
-      "\u003csvg width=\"393pt\" height=\"814pt\"\n viewBox=\"0.00 0.00 393.00 814.00\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\u003cg id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(30.24 784.23)\">\n\u003cpolygon fill=\"white\" stroke=\"none\" points=\"-30.24,30.24 -30.24,-784.23 362.63,-784.23 362.63,30.24 -30.24,30.24\"/>\n\n\u003cg id=\"e_request\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M164.25,-717.56C164.25,-704.43 164.25,-686.19 164.25,-671.24\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"166.87,-671.66 164.25,-664.16 161.62,-671.66 166.87,-671.66\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"180.92\" y=\"-686.19\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_back\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M164.25,-625.16C164.25,-612.03 164.25,-593.79 164.25,-578.84\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"166.87,-579.26 164.25,-571.76 161.62,-579.26 166.87,-579.26\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"219.26\" y=\"-593.79\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Источник доступен\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_fresh\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M164.25,-532.76C164.25,-519.63 164.25,-501.39 164.25,-486.44\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"166.87,-486.86 164.25,-479.36 161.62,-486.86 166.87,-486.86\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"190.92\" y=\"-501.39\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Ответ №2\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_valid\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M164.25,-440.36C164.25,-427.3 164.25,-409.25 164.25,-394.64\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"166.87,-394.87 164.25,-387.37 161.62,-394.87 166.87,-394.87\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"199.26\" y=\"-408.99\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Снимок есть\u003c/text>\n\u003c/g>\n\n\u003cg id=\"edge5\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M155.85,-360.65C143.65,-350.62 120.45,-331.53 101.74,-316.14\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"103.71,-314.37 96.25,-311.63 100.38,-318.42 103.71,-314.37\"/>\n\u003c/g>\n\n\u003cg id=\"edge7\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M172.65,-360.65C184.84,-350.62 208.05,-331.53 226.76,-316.14\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"228.12,-318.42 232.25,-311.63 224.79,-314.37 228.12,-318.42\"/>\n\u003c/g>\n\n\u003cg id=\"e_join\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M163.25,-198.1C163.25,-185.41 163.25,-167.3 163.25,-152.36\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"165.87,-152.78 163.25,-145.28 160.62,-152.78 165.87,-152.78\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"194.92\" y=\"-167.23\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Оба готовы\u003c/text>\n\u003c/g>\n\n\u003cg id=\"edge6\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M94.12,-273.35C110.42,-259.8 132.72,-241.26 147.53,-228.95\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"149.13,-231.03 153.22,-224.22 145.77,-226.99 149.13,-231.03\"/>\n\u003c/g>\n\n\u003cg id=\"edge8\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M233.91,-273.35C217.1,-259.68 194.04,-240.92 178.9,-228.6\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"180.96,-226.89 173.48,-224.2 177.64,-230.97 180.96,-226.89\"/>\n\u003c/g>\n\n\u003cg id=\"e_give\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M163.25,-106.2C163.25,-93.41 163.25,-75.62 163.25,-60.06\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"165.87,-60.42 163.25,-52.92 160.62,-60.42 165.87,-60.42\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"198.26\" y=\"-74.83\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Доступ есть\u003c/text>\n\u003c/g>\n\n\u003cg id=\"instart\" class=\"node s_start\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M225.5,-753.99C225.5,-753.99 103,-753.99 103,-753.99 97,-753.99 91,-747.99 91,-741.99 91,-741.99 91,-729.99 91,-729.99 91,-723.99 97,-717.99 103,-717.99 103,-717.99 225.5,-717.99 225.5,-717.99 231.5,-717.99 237.5,-723.99 237.5,-729.99 237.5,-729.99 237.5,-741.99 237.5,-741.99 237.5,-747.99 231.5,-753.99 225.5,-753.99\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"164.25\" y=\"-731.79\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Запросить снимок\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inempty\" class=\"node s_empty\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M233.28,-661.59C233.28,-661.59 95.22,-661.59 95.22,-661.59 89.22,-661.59 83.22,-655.59 83.22,-649.59 83.22,-649.59 83.22,-637.59 83.22,-637.59 83.22,-631.59 89.22,-625.59 95.22,-625.59 95.22,-625.59 233.28,-625.59 233.28,-625.59 239.28,-625.59 245.28,-631.59 245.28,-637.59 245.28,-637.59 245.28,-649.59 245.28,-649.59 245.28,-655.59 239.28,-661.59 233.28,-661.59\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"164.25\" y=\"-639.39\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Сохранить ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inretry\" class=\"node s_retry\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M225.5,-569.19C225.5,-569.19 103,-569.19 103,-569.19 97,-569.19 91,-563.19 91,-557.19 91,-557.19 91,-545.19 91,-545.19 91,-539.19 97,-533.19 103,-533.19 103,-533.19 225.5,-533.19 225.5,-533.19 231.5,-533.19 237.5,-539.19 237.5,-545.19 237.5,-545.19 237.5,-557.19 237.5,-557.19 237.5,-563.19 231.5,-569.19 225.5,-569.19\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"164.25\" y=\"-546.99\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Запросить заново\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inverify\" class=\"node s_verify\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M225.5,-476.79C225.5,-476.79 103,-476.79 103,-476.79 97,-476.79 91,-470.79 91,-464.79 91,-464.79 91,-452.79 91,-452.79 91,-446.79 97,-440.79 103,-440.79 103,-440.79 225.5,-440.79 225.5,-440.79 231.5,-440.79 237.5,-446.79 237.5,-452.79 237.5,-452.79 237.5,-464.79 237.5,-464.79 237.5,-470.79 231.5,-476.79 225.5,-476.79\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"164.25\" y=\"-454.59\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Проверить снимок\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inpair\" class=\"node s_pair\">\n\n\u003cpolygon fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" points=\"164.25,-384.39 148.41,-368.55 164.25,-352.71 180.09,-368.55 164.25,-384.39\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"164.25\" y=\"-364.35\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">+\u003c/text>\n\u003c/g>\n\n\u003cg id=\"outpair\" class=\"node s_pair\">\n\n\u003cpolygon fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" points=\"163.25,-230.71 147.41,-214.87 163.25,-199.03 179.09,-214.87 163.25,-230.71\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"163.25\" y=\"-210.67\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">+\u003c/text>\n\u003c/g>\n\n\u003cg id=\"apair_0\" class=\"node s_pair\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M134.5,-309.71C134.5,-309.71 12,-309.71 12,-309.71 6,-309.71 0,-303.71 0,-297.71 0,-297.71 0,-285.71 0,-285.71 0,-279.71 6,-273.71 12,-273.71 12,-273.71 134.5,-273.71 134.5,-273.71 140.5,-273.71 146.5,-279.71 146.5,-285.71 146.5,-285.71 146.5,-297.71 146.5,-297.71 146.5,-303.71 140.5,-309.71 134.5,-309.71\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"73.25\" y=\"-287.51\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Создать оригинал\u003c/text>\n\u003c/g>\n\n\u003cg id=\"apair_1\" class=\"node s_pair\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M320.39,-309.71C320.39,-309.71 190.11,-309.71 190.11,-309.71 184.11,-309.71 178.11,-303.71 178.11,-297.71 178.11,-297.71 178.11,-285.71 178.11,-285.71 178.11,-279.71 184.11,-273.71 190.11,-273.71 190.11,-273.71 320.39,-273.71 320.39,-273.71 326.39,-273.71 332.39,-279.71 332.39,-285.71 332.39,-285.71 332.39,-297.71 332.39,-297.71 332.39,-303.71 326.39,-309.71 320.39,-309.71\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"255.25\" y=\"-287.51\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Создать миниатюру\u003c/text>\n\u003c/g>\n\n\u003cg id=\"insave\" class=\"node s_save\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M226.44,-142.63C226.44,-142.63 100.06,-142.63 100.06,-142.63 94.06,-142.63 88.06,-136.63 88.06,-130.63 88.06,-130.63 88.06,-118.63 88.06,-118.63 88.06,-112.63 94.06,-106.63 100.06,-106.63 100.06,-106.63 226.44,-106.63 226.44,-106.63 232.44,-106.63 238.44,-112.63 238.44,-118.63 238.44,-118.63 238.44,-130.63 238.44,-130.63 238.44,-136.63 232.44,-142.63 226.44,-142.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"163.25\" y=\"-120.43\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Записать в альбом\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inend\" class=\"node s_end\">\n\n\u003cellipse fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" cx=\"163.25\" cy=\"-25.12\" rx=\"98.09\" ry=\"25.12\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"163.25\" y=\"-20.92\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Снимок доступен\u003c/text>\n\u003c/g>\n\u003c/g>\n\u003c/svg>\n"
+      "\u003csvg width=\"2010pt\" height=\"164pt\"\n viewBox=\"0.00 0.00 2010.00 164.00\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\u003cg id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(30.24 134.24)\">\n\u003cpolygon fill=\"white\" stroke=\"none\" points=\"-30.24,30.24 -30.24,-134.24 1979.99,-134.24 1979.99,30.24 -30.24,30.24\"/>\n\n\u003cg id=\"e_request\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M146.9,-51C167.52,-51 190.24,-51 211.76,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"211.54,-53.63 219.04,-51 211.54,-48.38 211.54,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"184.17\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_back\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M384.22,-51C427.94,-51 481.92,-51 525.93,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"525.76,-53.63 533.26,-51 525.76,-48.38 525.76,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"459.91\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Источник доступен\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_fresh\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M682.9,-51C709.79,-51 740.37,-51 767.75,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"767.59,-53.63 775.09,-51 767.59,-48.38 767.59,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"730.1\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Ответ №2\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_valid\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M917.12,-51C958.47,-51 1008.6,-51 1038.13,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1037.97,-53.63 1045.47,-51 1037.97,-48.38 1037.97,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"982.5\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Результат есть\u003c/text>\n\u003c/g>\n\n\u003cg id=\"edge5\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1078.02,-54.04C1089.97,-56.91 1108.96,-61.48 1128.91,-66.27\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1128.07,-68.77 1135.98,-67.97 1129.3,-63.67 1128.07,-68.77\"/>\n\u003c/g>\n\n\u003cg id=\"edge7\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1078.02,-48.13C1088.07,-45.85 1103.1,-42.45 1119.49,-38.73\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1119.83,-41.35 1126.57,-37.13 1118.67,-36.23 1119.83,-41.35\"/>\n\u003c/g>\n\n\u003cg id=\"e_join\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1376.4,-51C1397.28,-51 1435.6,-51 1470.86,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1470.53,-53.63 1478.03,-51 1470.53,-48.38 1470.53,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1428.16\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Оба готовы\u003c/text>\n\u003c/g>\n\n\u003cg id=\"edge6\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1285.82,-68.5C1304.48,-64.02 1323.14,-59.53 1336.89,-56.23\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1337.16,-58.86 1343.84,-54.56 1335.94,-53.76 1337.16,-58.86\"/>\n\u003c/g>\n\n\u003cg id=\"edge8\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1295.19,-36.62C1310.56,-40.1 1325.36,-43.46 1336.8,-46.05\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1335.88,-48.53 1343.78,-47.63 1337.04,-43.41 1335.88,-48.53\"/>\n\u003c/g>\n\n\u003cg id=\"e_give\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M1619.92,-51C1650.31,-51 1686.93,-51 1721.48,-51\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"1721.47,-53.63 1728.97,-51 1721.47,-48.38 1721.47,-53.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1675.56\" y=\"-54.6\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Доступ есть\u003c/text>\n\u003c/g>\n\n\u003cg id=\"instart\" class=\"node s_start\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M134.5,-69C134.5,-69 12,-69 12,-69 6,-69 0,-63 0,-57 0,-57 0,-45 0,-45 0,-39 6,-33 12,-33 12,-33 134.5,-33 134.5,-33 140.5,-33 146.5,-39 146.5,-45 146.5,-45 146.5,-57 146.5,-57 146.5,-63 140.5,-69 134.5,-69\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"73.25\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Отправить запрос\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inempty\" class=\"node s_empty\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M371.9,-69C371.9,-69 233.84,-69 233.84,-69 227.84,-69 221.84,-63 221.84,-57 221.84,-57 221.84,-45 221.84,-45 221.84,-39 227.84,-33 233.84,-33 233.84,-33 371.9,-33 371.9,-33 377.9,-33 383.9,-39 383.9,-45 383.9,-45 383.9,-57 383.9,-57 383.9,-63 377.9,-69 371.9,-69\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"302.87\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Сохранить ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inretry\" class=\"node s_retry\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M670.42,-69C670.42,-69 547.92,-69 547.92,-69 541.92,-69 535.92,-63 535.92,-57 535.92,-57 535.92,-45 535.92,-45 535.92,-39 541.92,-33 547.92,-33 547.92,-33 670.42,-33 670.42,-33 676.42,-33 682.42,-39 682.42,-45 682.42,-45 682.42,-57 682.42,-57 682.42,-63 676.42,-69 670.42,-69\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"609.17\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Запросить заново\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inverify\" class=\"node s_verify\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M904.49,-69C904.49,-69 789.77,-69 789.77,-69 783.77,-69 777.77,-63 777.77,-57 777.77,-57 777.77,-45 777.77,-45 777.77,-39 783.77,-33 789.77,-33 789.77,-33 904.49,-33 904.49,-33 910.49,-33 916.49,-39 916.49,-45 916.49,-45 916.49,-57 916.49,-57 916.49,-63 910.49,-69 904.49,-69\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"847.13\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Проверить ответ\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inpair\" class=\"node s_pair\">\n\n\u003cpolygon fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" points=\"1064.35,-66.84 1048.51,-51 1064.35,-35.16 1080.19,-51 1064.35,-66.84\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1064.35\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">+\u003c/text>\n\u003c/g>\n\n\u003cg id=\"outpair\" class=\"node s_pair\">\n\n\u003cpolygon fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" points=\"1359.65,-66.84 1343.81,-51 1359.65,-35.16 1375.49,-51 1359.65,-66.84\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1359.65\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">+\u003c/text>\n\u003c/g>\n\n\u003cg id=\"apair_0\" class=\"node s_pair\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M1273.25,-104C1273.25,-104 1150.75,-104 1150.75,-104 1144.75,-104 1138.75,-98 1138.75,-92 1138.75,-92 1138.75,-80 1138.75,-80 1138.75,-74 1144.75,-68 1150.75,-68 1150.75,-68 1273.25,-68 1273.25,-68 1279.25,-68 1285.25,-74 1285.25,-80 1285.25,-80 1285.25,-92 1285.25,-92 1285.25,-98 1279.25,-104 1273.25,-104\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1212\" y=\"-81.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Подготовить файл\u003c/text>\n\u003c/g>\n\n\u003cg id=\"apair_1\" class=\"node s_pair\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M1288.81,-36C1288.81,-36 1135.19,-36 1135.19,-36 1129.19,-36 1123.19,-30 1123.19,-24 1123.19,-24 1123.19,-12 1123.19,-12 1123.19,-6 1129.19,0 1135.19,0 1135.19,0 1288.81,0 1288.81,0 1294.81,0 1300.81,-6 1300.81,-12 1300.81,-12 1300.81,-24 1300.81,-24 1300.81,-30 1294.81,-36 1288.81,-36\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1212\" y=\"-13.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Подготовить описание\u003c/text>\n\u003c/g>\n\n\u003cg id=\"insave\" class=\"node s_save\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M1607.55,-69C1607.55,-69 1492.83,-69 1492.83,-69 1486.83,-69 1480.83,-63 1480.83,-57 1480.83,-57 1480.83,-45 1480.83,-45 1480.83,-39 1486.83,-33 1492.83,-33 1492.83,-33 1607.55,-33 1607.55,-33 1613.55,-33 1619.55,-39 1619.55,-45 1619.55,-45 1619.55,-57 1619.55,-57 1619.55,-63 1613.55,-69 1607.55,-69\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1550.19\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Выдать комплект\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inend\" class=\"node s_end\">\n\n\u003cellipse fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" cx=\"1840.66\" cy=\"-51\" rx=\"109.09\" ry=\"25.12\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"1840.66\" y=\"-46.8\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Комплект доступен\u003c/text>\n\u003c/g>\n\u003c/g>\n\u003c/svg>\n",
+      "\u003csvg width=\"417pt\" height=\"814pt\"\n viewBox=\"0.00 0.00 417.00 814.00\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\u003cg id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(30.24 784.23)\">\n\u003cpolygon fill=\"white\" stroke=\"none\" points=\"-30.24,30.24 -30.24,-784.23 386.3,-784.23 386.3,30.24 -30.24,30.24\"/>\n\n\u003cg id=\"e_request\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M170.25,-717.56C170.25,-704.43 170.25,-686.19 170.25,-671.24\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"172.87,-671.66 170.25,-664.16 167.62,-671.66 172.87,-671.66\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"186.92\" y=\"-686.19\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Пусто\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_back\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M170.25,-625.16C170.25,-612.03 170.25,-593.79 170.25,-578.84\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"172.87,-579.26 170.25,-571.76 167.62,-579.26 172.87,-579.26\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"225.26\" y=\"-593.79\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Источник доступен\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_fresh\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M170.25,-532.76C170.25,-519.63 170.25,-501.39 170.25,-486.44\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"172.87,-486.86 170.25,-479.36 167.62,-486.86 172.87,-486.86\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"196.92\" y=\"-501.39\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Ответ №2\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_valid\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M170.25,-440.36C170.25,-427.3 170.25,-409.25 170.25,-394.64\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"172.87,-394.87 170.25,-387.37 167.62,-394.87 172.87,-394.87\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"215.26\" y=\"-408.99\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Результат есть\u003c/text>\n\u003c/g>\n\n\u003cg id=\"edge5\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M161.64,-360.91C148.73,-350.95 123.72,-331.66 103.59,-316.12\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"105.43,-314.23 97.89,-311.72 102.22,-318.38 105.43,-314.23\"/>\n\u003c/g>\n\n\u003cg id=\"edge7\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M178.86,-360.91C191.77,-350.95 216.78,-331.66 236.91,-316.12\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"238.28,-318.38 242.61,-311.72 235.07,-314.23 238.28,-318.38\"/>\n\u003c/g>\n\n\u003cg id=\"e_join\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M169.25,-198.1C169.25,-185.41 169.25,-167.3 169.25,-152.36\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"171.87,-152.78 169.25,-145.28 166.62,-152.78 171.87,-152.78\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"200.92\" y=\"-167.23\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Оба готовы\u003c/text>\n\u003c/g>\n\n\u003cg id=\"edge6\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M95.52,-273.35C113.25,-259.53 137.64,-240.52 153.42,-228.21\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"154.78,-230.48 159.08,-223.8 151.55,-226.34 154.78,-230.48\"/>\n\u003c/g>\n\n\u003cg id=\"edge8\" class=\"edge s_pair\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M244.52,-273.35C226.42,-259.53 201.52,-240.52 185.4,-228.21\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"187.16,-226.25 179.6,-223.78 183.97,-230.42 187.16,-226.25\"/>\n\u003c/g>\n\n\u003cg id=\"e_give\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M169.25,-106.2C169.25,-93.41 169.25,-75.62 169.25,-60.06\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"171.87,-60.42 169.25,-52.92 166.62,-60.42 171.87,-60.42\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"204.26\" y=\"-74.83\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Доступ есть\u003c/text>\n\u003c/g>\n\n\u003cg id=\"instart\" class=\"node s_start\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M231.5,-753.99C231.5,-753.99 109,-753.99 109,-753.99 103,-753.99 97,-747.99 97,-741.99 97,-741.99 97,-729.99 97,-729.99 97,-723.99 103,-717.99 109,-717.99 109,-717.99 231.5,-717.99 231.5,-717.99 237.5,-717.99 243.5,-723.99 243.5,-729.99 243.5,-729.99 243.5,-741.99 243.5,-741.99 243.5,-747.99 237.5,-753.99 231.5,-753.99\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"170.25\" y=\"-731.79\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Отправить запрос\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inempty\" class=\"node s_empty\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M239.28,-661.59C239.28,-661.59 101.22,-661.59 101.22,-661.59 95.22,-661.59 89.22,-655.59 89.22,-649.59 89.22,-649.59 89.22,-637.59 89.22,-637.59 89.22,-631.59 95.22,-625.59 101.22,-625.59 101.22,-625.59 239.28,-625.59 239.28,-625.59 245.28,-625.59 251.28,-631.59 251.28,-637.59 251.28,-637.59 251.28,-649.59 251.28,-649.59 251.28,-655.59 245.28,-661.59 239.28,-661.59\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"170.25\" y=\"-639.39\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Сохранить ответ №1\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inretry\" class=\"node s_retry\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M231.5,-569.19C231.5,-569.19 109,-569.19 109,-569.19 103,-569.19 97,-563.19 97,-557.19 97,-557.19 97,-545.19 97,-545.19 97,-539.19 103,-533.19 109,-533.19 109,-533.19 231.5,-533.19 231.5,-533.19 237.5,-533.19 243.5,-539.19 243.5,-545.19 243.5,-545.19 243.5,-557.19 243.5,-557.19 243.5,-563.19 237.5,-569.19 231.5,-569.19\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"170.25\" y=\"-546.99\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Запросить заново\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inverify\" class=\"node s_verify\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M227.61,-476.79C227.61,-476.79 112.89,-476.79 112.89,-476.79 106.89,-476.79 100.89,-470.79 100.89,-464.79 100.89,-464.79 100.89,-452.79 100.89,-452.79 100.89,-446.79 106.89,-440.79 112.89,-440.79 112.89,-440.79 227.61,-440.79 227.61,-440.79 233.61,-440.79 239.61,-446.79 239.61,-452.79 239.61,-452.79 239.61,-464.79 239.61,-464.79 239.61,-470.79 233.61,-476.79 227.61,-476.79\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"170.25\" y=\"-454.59\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Проверить ответ\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inpair\" class=\"node s_pair\">\n\n\u003cpolygon fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" points=\"170.25,-384.39 154.41,-368.55 170.25,-352.71 186.09,-368.55 170.25,-384.39\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"170.25\" y=\"-364.35\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">+\u003c/text>\n\u003c/g>\n\n\u003cg id=\"outpair\" class=\"node s_pair\">\n\n\u003cpolygon fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" points=\"169.25,-230.71 153.41,-214.87 169.25,-199.03 185.09,-214.87 169.25,-230.71\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"169.25\" y=\"-210.67\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">+\u003c/text>\n\u003c/g>\n\n\u003cg id=\"apair_0\" class=\"node s_pair\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M134.5,-309.71C134.5,-309.71 12,-309.71 12,-309.71 6,-309.71 0,-303.71 0,-297.71 0,-297.71 0,-285.71 0,-285.71 0,-279.71 6,-273.71 12,-273.71 12,-273.71 134.5,-273.71 134.5,-273.71 140.5,-273.71 146.5,-279.71 146.5,-285.71 146.5,-285.71 146.5,-297.71 146.5,-297.71 146.5,-303.71 140.5,-309.71 134.5,-309.71\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"73.25\" y=\"-287.51\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Подготовить файл\u003c/text>\n\u003c/g>\n\n\u003cg id=\"apair_1\" class=\"node s_pair\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M344.06,-309.71C344.06,-309.71 190.44,-309.71 190.44,-309.71 184.44,-309.71 178.44,-303.71 178.44,-297.71 178.44,-297.71 178.44,-285.71 178.44,-285.71 178.44,-279.71 184.44,-273.71 190.44,-273.71 190.44,-273.71 344.06,-273.71 344.06,-273.71 350.06,-273.71 356.06,-279.71 356.06,-285.71 356.06,-285.71 356.06,-297.71 356.06,-297.71 356.06,-303.71 350.06,-309.71 344.06,-309.71\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"267.25\" y=\"-287.51\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Подготовить описание\u003c/text>\n\u003c/g>\n\n\u003cg id=\"insave\" class=\"node s_save\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M226.61,-142.63C226.61,-142.63 111.89,-142.63 111.89,-142.63 105.89,-142.63 99.89,-136.63 99.89,-130.63 99.89,-130.63 99.89,-118.63 99.89,-118.63 99.89,-112.63 105.89,-106.63 111.89,-106.63 111.89,-106.63 226.61,-106.63 226.61,-106.63 232.61,-106.63 238.61,-112.63 238.61,-118.63 238.61,-118.63 238.61,-130.63 238.61,-130.63 238.61,-136.63 232.61,-142.63 226.61,-142.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"169.25\" y=\"-120.43\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Выдать комплект\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inend\" class=\"node s_end\">\n\n\u003cellipse fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" cx=\"169.25\" cy=\"-25.12\" rx=\"109.09\" ry=\"25.12\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"169.25\" y=\"-20.92\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Комплект доступен\u003c/text>\n\u003c/g>\n\u003c/g>\n\u003c/svg>\n"
+    ],
+    [
+      "\u003csvg width=\"987pt\" height=\"149pt\"\n viewBox=\"0.00 0.00 987.00 149.00\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\u003cg id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(30.24 118.36)\">\n\u003cpolygon fill=\"white\" stroke=\"none\" points=\"-30.24,30.24 -30.24,-118.36 956.5,-118.36 956.5,30.24 -30.24,30.24\"/>\n\n\u003cg id=\"e_submit\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M186,-48.59C210.28,-52.66 235.76,-56.94 257.56,-60.59\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"256.98,-63.16 264.82,-61.81 257.85,-57.98 256.98,-63.16\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"226.4\" y=\"-61.75\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Готово\u003c/text>\n\u003c/g>\n\n\u003cg id=\"edge2\" class=\"edge s_check\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M359.6,-51.55C374.2,-45.29 389.77,-38.6 401.6,-33.52\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"402.33,-36.07 408.19,-30.69 400.26,-31.24 402.33,-36.07\"/>\n\u003c/g>\n\n\u003cg id=\"e_remark\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M406.93,-24.04C395.22,-23.22 378.22,-22.15 363.34,-21.72 320.72,-20.46 310.02,-20.32 267.4,-21.72 244.17,-22.48 219.22,-23.81 195.69,-25.3\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"195.55,-22.68 188.24,-25.79 195.89,-27.92 195.55,-22.68\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"315.37\" y=\"-25.32\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Замечание\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_approve\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M438.72,-25.12C457.33,-25.12 489.41,-25.12 516.69,-25.12\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"516.41,-27.74 523.91,-25.12 516.41,-22.49 516.41,-27.74\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"482.35\" y=\"-28.72\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Принято\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_give\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M607.54,-25.12C634.86,-25.12 672.64,-25.12 708.87,-25.12\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"708.84,-27.74 716.34,-25.12 708.84,-22.49 708.84,-27.74\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"663.07\" y=\"-28.72\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Доступ есть\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inprepare\" class=\"node s_prepare\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M173.4,-51.12C173.4,-51.12 12,-51.12 12,-51.12 6,-51.12 0,-45.12 0,-39.12 0,-39.12 0,-27.12 0,-27.12 0,-21.12 6,-15.12 12,-15.12 12,-15.12 173.4,-15.12 173.4,-15.12 179.4,-15.12 185.4,-21.12 185.4,-27.12 185.4,-27.12 185.4,-39.12 185.4,-39.12 185.4,-45.12 179.4,-51.12 173.4,-51.12\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"92.7\" y=\"-28.92\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Подготовить результат\u003c/text>\n\u003c/g>\n\n\u003cg id=\"incheck\" class=\"node s_check\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M351.34,-88.12C351.34,-88.12 279.4,-88.12 279.4,-88.12 273.4,-88.12 267.4,-82.12 267.4,-76.12 267.4,-76.12 267.4,-64.12 267.4,-64.12 267.4,-58.12 273.4,-52.12 279.4,-52.12 279.4,-52.12 351.34,-52.12 351.34,-52.12 357.34,-52.12 363.34,-58.12 363.34,-64.12 363.34,-64.12 363.34,-76.12 363.34,-76.12 363.34,-82.12 357.34,-88.12 351.34,-88.12\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"315.37\" y=\"-65.92\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Проверить\u003c/text>\n\u003c/g>\n\n\u003cg id=\"xcheck\" class=\"node s_check\">\n\n\u003cpolygon fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" points=\"422.18,-40.96 406.34,-25.12 422.18,-9.28 438.02,-25.12 422.18,-40.96\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"422.18\" y=\"-20.92\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">×\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inaccept\" class=\"node s_accept\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M595.07,-43.12C595.07,-43.12 538.69,-43.12 538.69,-43.12 532.69,-43.12 526.69,-37.12 526.69,-31.12 526.69,-31.12 526.69,-19.12 526.69,-19.12 526.69,-13.12 532.69,-7.12 538.69,-7.12 538.69,-7.12 595.07,-7.12 595.07,-7.12 601.07,-7.12 607.07,-13.12 607.07,-19.12 607.07,-19.12 607.07,-31.12 607.07,-31.12 607.07,-37.12 601.07,-43.12 595.07,-43.12\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"566.88\" y=\"-20.92\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Принять\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inend\" class=\"node s_end\">\n\n\u003cellipse fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" cx=\"822.67\" cy=\"-25.12\" rx=\"103.59\" ry=\"25.12\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"822.67\" y=\"-20.92\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Выдать результат\u003c/text>\n\u003c/g>\n\u003c/g>\n\u003c/svg>\n",
+      "\u003csvg width=\"268pt\" height=\"463pt\"\n viewBox=\"0.00 0.00 268.00 463.00\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n\u003cg id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(30.24 432.35)\">\n\u003cpolygon fill=\"white\" stroke=\"none\" points=\"-30.24,30.24 -30.24,-432.35 237.8,-432.35 237.8,30.24 -30.24,30.24\"/>\n\n\u003cg id=\"e_submit\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M93.17,-365.68C84.8,-352.18 73.09,-333.27 63.68,-318.08\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"66.07,-316.95 59.89,-311.96 61.6,-319.71 66.07,-316.95\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"99.32\" y=\"-334.31\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Готово\u003c/text>\n\u003c/g>\n\n\u003cg id=\"edge2\" class=\"edge s_check\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M60.96,-273.35C70.2,-261.01 82.53,-244.52 91.63,-232.37\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"93.62,-234.09 96.01,-226.51 89.41,-230.94 93.62,-234.09\"/>\n\u003c/g>\n\n\u003cg id=\"e_remark\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M108.99,-226.41C118.91,-248.65 139.03,-301.87 126.97,-345.11 125.82,-349.24 124.08,-353.36 122.08,-357.28\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"119.91,-355.78 118.45,-363.59 124.46,-358.39 119.91,-355.78\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"160.56\" y=\"-288.11\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Замечание\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_approve\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M103.97,-198.1C103.97,-185.41 103.97,-167.3 103.97,-152.36\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"106.59,-152.78 103.97,-145.28 101.34,-152.78 106.59,-152.78\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"127.3\" y=\"-167.23\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Принято\u003c/text>\n\u003c/g>\n\n\u003cg id=\"e_give\" class=\"edge\">\n\n\u003cpath fill=\"none\" stroke=\"#8797a6\" stroke-width=\"1.45\" d=\"M103.97,-106.2C103.97,-93.41 103.97,-75.62 103.97,-60.06\"/>\n\u003cpolygon fill=\"#8797a6\" stroke=\"#8797a6\" stroke-width=\"1.45\" points=\"106.59,-60.42 103.97,-52.92 101.34,-60.42 106.59,-60.42\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"138.97\" y=\"-74.83\" font-family=\"Arial\" font-size=\"12.00\" fill=\"#47596a\">Доступ есть\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inprepare\" class=\"node s_prepare\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M184.66,-402.11C184.66,-402.11 23.27,-402.11 23.27,-402.11 17.27,-402.11 11.27,-396.11 11.27,-390.11 11.27,-390.11 11.27,-378.11 11.27,-378.11 11.27,-372.11 17.27,-366.11 23.27,-366.11 23.27,-366.11 184.66,-366.11 184.66,-366.11 190.66,-366.11 196.66,-372.11 196.66,-378.11 196.66,-378.11 196.66,-390.11 196.66,-390.11 196.66,-396.11 190.66,-402.11 184.66,-402.11\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"103.97\" y=\"-379.91\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Подготовить результат\u003c/text>\n\u003c/g>\n\n\u003cg id=\"incheck\" class=\"node s_check\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M83.93,-309.71C83.93,-309.71 12,-309.71 12,-309.71 6,-309.71 0,-303.71 0,-297.71 0,-297.71 0,-285.71 0,-285.71 0,-279.71 6,-273.71 12,-273.71 12,-273.71 83.93,-273.71 83.93,-273.71 89.93,-273.71 95.93,-279.71 95.93,-285.71 95.93,-285.71 95.93,-297.71 95.93,-297.71 95.93,-303.71 89.93,-309.71 83.93,-309.71\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"47.97\" y=\"-287.51\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Проверить\u003c/text>\n\u003c/g>\n\n\u003cg id=\"xcheck\" class=\"node s_check\">\n\n\u003cpolygon fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" points=\"103.97,-230.71 88.13,-214.87 103.97,-199.03 119.81,-214.87 103.97,-230.71\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"103.97\" y=\"-210.67\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">×\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inaccept\" class=\"node s_accept\">\n\n\u003cpath fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" d=\"M132.15,-142.63C132.15,-142.63 75.78,-142.63 75.78,-142.63 69.78,-142.63 63.78,-136.63 63.78,-130.63 63.78,-130.63 63.78,-118.63 63.78,-118.63 63.78,-112.63 69.78,-106.63 75.78,-106.63 75.78,-106.63 132.15,-106.63 132.15,-106.63 138.15,-106.63 144.15,-112.63 144.15,-118.63 144.15,-118.63 144.15,-130.63 144.15,-130.63 144.15,-136.63 138.15,-142.63 132.15,-142.63\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"103.97\" y=\"-120.43\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Принять\u003c/text>\n\u003c/g>\n\n\u003cg id=\"inend\" class=\"node s_end\">\n\n\u003cellipse fill=\"#f8fafc\" stroke=\"#95a3b3\" stroke-width=\"1.35\" cx=\"103.97\" cy=\"-25.12\" rx=\"103.59\" ry=\"25.12\"/>\n\u003ctext xml:space=\"preserve\" text-anchor=\"middle\" x=\"103.97\" y=\"-20.92\" font-family=\"Arial\" font-size=\"14.00\" fill=\"#213343\">Выдать результат\u003c/text>\n\u003c/g>\n\u003c/g>\n\u003c/svg>\n"
     ]
   ]
-], $=id=>document.getElementById(id), box=$('box'),tip=$('tip')
-let narrow=matchMedia("(max-width:740px)"),d,m,svg,i,timer,playing=false,rate=1,fit=location.hash==='#overview',z=1.18,W,H
+]
+const $=id=>document.getElementById(id), box=$('box'),tip=$('tip')
+const narrow=matchMedia('(max-width:740px)')
+const hashes=['#overview','#recovery','#remark']
+let d,m,svg,W,H,i=0,timer,playing=false,rate=1,fit=true,z=1,mode=0
 function show(s,c){svg.querySelectorAll('.s_'+s).forEach(g=>g.classList.add(c))}
 function clearTip(){tip.hidden=true;svg.querySelectorAll('.hot,.incoming,.outgoing').forEach(g=>g.classList.remove('hot','incoming','outgoing'))}
 function inspect(g,s){
@@ -793,103 +1169,128 @@ function camera(){
  box.scrollTo({left:box.scrollLeft+mid('left','right')-b.left-box.clientWidth/2,top:box.scrollTop+mid('top','bottom')-b.top-box.clientHeight/2,behavior:playing?'smooth':'instant'})
 }
 function size(){
- if(fit)z=Math.min((box.clientWidth-2)/W,(box.clientHeight-2)/H)
- svg.style.width=W*z+'px';svg.style.height=H*z+'px';$('fit').classList.toggle('on',fit)
+ if(fit)z=Math.min(1.65,(box.clientWidth-2)/W,(box.clientHeight-2)/H)
+ svg.style.width=W*z+'px';svg.style.height=H*z+'px';$('fit').setAttribute('aria-pressed',String(fit))
  if(fit)box.scrollTo({left:0,top:0,behavior:'instant'});else camera()
 }
-function badge(g,txt){
- const a=g.getBBox(),t=document.createElementNS(svg.namespaceURI,'text')
- t.setAttribute('x',a.x+a.width/2);t.setAttribute('y',a.y-5);t.setAttribute('text-anchor','middle')
- t.setAttribute('style','font: bold 11px Arial;fill:'+(txt==='✓'?'#007454':'#925500')+';stroke:white;stroke-width:3;paint-order:stroke;pointer-events:none')
- t.classList.add('badge');t.textContent=txt;g.append(t)
-}
+// A model change restarts the trace at its entry, without a fictitious edge.
 function render(){
- clearTip()
- const s=d.frames[i],n=m.states[s],last=i===m.demo.length
- svg.querySelectorAll('.badge').forEach(g=>g.remove())
- svg.querySelectorAll('g').forEach(g=>g.classList.remove('done','now','flying'))
- for(let j=0;j<i;j++){show(d.frames[j],'done');$('e_'+m.demo[j]).classList.add('done')}
- show(s,'now')
- if(i&&playing)$('e_'+m.demo[i-1]).classList.add('flying')
- svg.querySelectorAll('.node.done,.node.now').forEach(g=>{if(!g.id.startsWith('x')&&!g.id.startsWith('out')&&g.textContent.trim()!=='+')badge(g,g.classList.contains('now')?'Сейчас':'✓')})
- $('play').disabled=!m.demo.length; $('prev').disabled=!i;$('next').disabled=last
- $('play').textContent=playing?'Ⅱ Пауза':last?'↻ Повтор':i?'▶ Далее':'▶ Play'
- $('play').classList.toggle('on',playing)
- $('tag').textContent=(last?d.note:'Сейчас')+(d.warning?' · есть пробелы':'')+(!d.must.includes(d.frames[0])?' · выдача не гарантирована':'')
- $('now').textContent=n.actions.join('  +  ')
- $('detail').textContent=i?m.edges[m.demo[i-1]].effect:m.scope
- $('count').textContent='Подтверждено этапов '+n.done.length+' из '+m.stages.length
- $('scale').replaceChildren()
- for(const a of m.stages){let el=document.createElement('span'),ok=n.done.includes(a);el.className=ok?'yes':a===n.stage?'next':'';el.textContent=(ok?'✓ ':'')+a;$('scale').append(el)}
- compare()
- camera()
+  clearTip()
+  const boundary=d.baseline ? d.baseline.length+1 : 0
+  const before=i<boundary
+  const trace=before?d.baseline:m.demo
+  const steps=trace.slice(0,before?i:i-boundary)
+  const last=i===boundary+m.demo.length
+  let state=m.starts[0]
+  svg.querySelectorAll('g').forEach(g=>g.classList.remove('done','now','flying','returning'))
+  for(const key of steps){
+    show(state,'done')
+    $('e_'+key).classList.add('done')
+    state=m.edges[key].dst
+  }
+  show(state,'now')
+  const key=steps.at(-1)
+  if(playing&&key)$('e_'+key).classList.add('flying')
+  $('prev').disabled=!i
+  $('next').disabled=last
+  $('play').textContent=playing?'Ⅱ Пауза':last?'↻ Повтор':i?'▶ Далее':'▶ Play'
+  const count=k=>steps.filter(x=>x===k).length
+  const node=m.states[state]
+  let title=node.actions.join(' + '),detail=key?m.edges[key].effect:m.scope
+  let stats='',color=''
+  if(d.baseline){
+    const edge=$('e_remark')
+    edge.style.visibility=before?'hidden':'visible'
+    if(!before)edge.classList.add('returning')
+    const total=d.reachable.length,initial=d.suffix.must.length
+    const calc=before?d.suffix:d
+    const ratio=count=>count+'/'+total
+    stats='Достижимость  '+ratio(calc.can.length)+' состояний\nНеизбежность  '+ratio(initial)+(before?'':' → '+ratio(calc.must.length))
+    title=before?'Без замечания · '+title:'С замечанием · '+title
+    if(!i)detail='Сначала проверка всегда заканчивается приёмкой. Затем вернём одно правило.'
+    if(before&&state==='end'){detail='Приёмка обязательна. Все пути ведут к выдаче.';color='success'}
+    if(!before&&!key)detail='Новый проход. Проверка может вернуть результат на доработку.'
+    if(!before&&key==='remark')detail='Замечание №'+count('remark')+'. После правки проверку нужно пройти снова.'
+    if(last){
+      title='Выдача достижима, но не неизбежна'
+      detail='Путь к приёмке остался. Если дефекты возникают снова, доработка может повторяться бесконечно.'
+      color='blocked'
+    }
+  }else{
+    stats='Запросов: '+(count('request')+count('fresh'))+'   ·   Повторных чтений: '+count('old')+'\nЭтапов: '+node.done.length+' / '+m.stages.length
+    if(count('repeat'))$('e_repeat').classList.add('returning')
+    if(last&&!mode){
+      title='Три круга без нового запроса'
+      detail='Источник доступен. Чтение ответа №1 может продолжаться бесконечно.'
+      color='blocked'
+    }else if(last)color='success'
+  }
+  $('tag').textContent=title
+  $('tag').className=color
+  $('detail').textContent=detail
+  $('stats').textContent=stats
+  camera()
 }
 function stop(){playing=false;clearTimeout(timer)}
-function schedule(){clearTimeout(timer);if(playing)timer=setTimeout(()=>{i++;if(i===m.demo.length)stop();render();schedule()},1800/rate)}
-function load(j){
- stop();i=0;d=data[j];m=d.model;$('name').textContent=m.title
- $('paper').innerHTML=images[j][+narrow.matches];svg=$('paper').firstElementChild;W=svg.viewBox.baseVal.width;H=svg.viewBox.baseVal.height
- for(const s in m.states)svg.querySelectorAll('.node.s_'+s).forEach(g=>{
- g.setAttribute('tabindex','0');g.setAttribute('aria-label',m.states[s].actions.join(', '))
- for(const ev of ['mouseenter','focus','click'])g.addEventListener(ev,()=>inspect(g,s))
- g.onmouseleave=g.onblur=clearTip
- })
- render();size()
+function schedule(){
+  clearTimeout(timer)
+  if(playing)timer=setTimeout(()=>{
+    i++
+    if(i===m.demo.length+(d.baseline?d.baseline.length+1:0))stop()
+    render()
+    schedule()
+  },1800/rate)
 }
-$('mode').hidden=data.length<2;data.forEach((a,j)=>$('mode').add(new Option(a.model.title,j)))
-$('mode').onchange=e=>load(+e.target.value)
-$('play').onclick=()=>{if(playing)stop();else if(m.demo.length){if(i===m.demo.length)i=0;playing=true}render();schedule()}
-$('prev').onclick=()=>{stop();i--;render()};$('next').onclick=()=>{stop();i++;render()}
-$('rate').onclick=()=>{rate=rate===4?.5:rate*2;$('rate').textContent=rate+'×';schedule()}
-$('hide').onclick=()=>{$('summary').hidden=!$('summary').hidden;$('hide').textContent=$('summary').hidden?'⌄':'⌃';size()}
-$('fit').onclick=()=>{fit=true;size()}
-for(const [id,k] of [['plus',1.3],['minus',1/1.3]])$(id).onclick=()=>{const fitBefore=fit;fit=false;z=Math.min(6,Math.max(.005,k>1&&fitBefore?Math.max(.88,z*k):z*k));size()}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')clearTip()})
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.node,#tip'))clearTip()})
-narrow.onchange=()=>{let step=i;load(+$("mode").value);i=step;render()};new ResizeObserver(size).observe(box);load(0)
-
-// Both counters come from the actual prefix of the selected trace.
-const choices=document.createElement('nav')
-choices.id='scenarios'
-choices.setAttribute('aria-label','Сценарии')
-$('mode').hidden=true
-$('mode').after(choices)
-const stats=document.createElement('div')
-stats.id='stats'
-$('progress').append(stats)
-$('summary').setAttribute('aria-live','polite')
-function choose(j){
-  $('mode').value=String(j)
-  load(j)
-  $('summary').hidden=false
-  $('hide').textContent='⌃'
+function draw(){
+  $('paper').innerHTML=images[mode][+narrow.matches]
+  svg=$('paper').firstElementChild
+  W=svg.viewBox.baseVal.width
+  H=svg.viewBox.baseVal.height
+  for(const s in m.states)svg.querySelectorAll('.node.s_'+s).forEach(g=>{
+    g.setAttribute('tabindex','0')
+    g.setAttribute('aria-label',m.states[s].actions.join(', '))
+    for(const ev of ['mouseenter','focus','click'])g.addEventListener(ev,()=>inspect(g,s))
+    g.onmouseleave=g.onblur=clearTip
+  })
+  render()
   size()
+}
+function choose(j){
+  stop()
+  mode=j
+  i=0
+  d=data[j]
+  m=d.model
+  Array.from($('scenarios').children).forEach((el,k)=>el.setAttribute('aria-pressed',String(j===k)))
+  draw()
 }
 data.forEach(({model},j)=>{
   const button=document.createElement('button')
   button.textContent=model.title
-  button.onclick=()=>choose(j)
-  choices.append(button)
+  button.onclick=()=>{if(location.hash===hashes[j])choose(j);else location.hash=hashes[j]}
+  $('scenarios').append(button)
 })
-function compare(){
-  if(!document.getElementById('scenarios'))return
-  const fixed=d===data[1],steps=m.demo.slice(0,i)
-  const countSteps=k=>steps.filter(step=>step===k).length
-  const rounds=countSteps('repeat'),last=i===m.demo.length
-  $('name').textContent='Фотоателье'
-  Array.from(choices.children).forEach((el,j)=>el.setAttribute('aria-pressed',String(data[j]===d)))
-  const status=last?(fixed?'✓ Заказ выполнен':'↻ Цикл без выхода'):i<2?'Источник временно недоступен':'Источник снова доступен'
-  $('tag').textContent=status
-  $('tag').className=last?(fixed?'success':'blocked'):''
-  stats.textContent='Запросов к источнику: '+(countSteps('request')+countSteps('fresh'))+'   ·   Повторных чтений: '+countSteps('old')
-  if(!fixed&&rounds){
-    $('e_repeat').classList.add('returning')
-    $('now').textContent='Круг '+rounds+' · '+m.states[d.frames[i]].actions[0]
-    if(last){
-      $('now').textContent='Три круга без нового запроса'
-      $('detail').textContent='Показ остановлен. Ответ №1 пуст. Выберите «После исправления» и нажмите Play.'
-    }
-  }
+$('play').onclick=()=>{
+  if(playing)stop()
+  else{if($('next').disabled)i=0;playing=true}
+  render()
+  schedule()
 }
-compare()
-</script></html>
+$('prev').onclick=()=>{stop();i--;render()}
+$('next').onclick=()=>{stop();i++;render()}
+$('rate').onclick=()=>{rate=rate===4?.5:rate*2;$('rate').textContent=rate+'×';schedule()}
+$('fit').onclick=()=>{fit=true;size()}
+for(const [id,k] of [['plus',1.3],['minus',1/1.3]])$(id).onclick=()=>{
+  z=Math.min(6,Math.max(.05,k>1&&fit?Math.max(.88,z*k):z*k))
+  fit=false
+  size()
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')clearTip()})
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.node,#tip'))clearTip()})
+narrow.onchange=draw
+window.onhashchange=()=>choose(Math.max(0,hashes.indexOf(location.hash)))
+window.onhashchange()
+new ResizeObserver(size).observe(box)
+
+</script>
+</html>

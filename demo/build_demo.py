@@ -1,51 +1,83 @@
-"""Rebuild both offline scenarios with python3 -I demo/build_demo.py."""
+"""Rebuild the offline scenarios with python3 -I demo/build_demo.py."""
 from pathlib import Path
 import runpy
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 builder = runpy.run_path(str(ROOT / 'scripts/build.py'))
-STAGES = ['Запрос', 'Снимок', 'Два файла', 'Альбом']
+STAGES = ['Запрос', 'Результат', 'Подготовка', 'Выдача']
 
 
-def scenario(fixed):
+def scenario(fixed, review=False):
     states, edges = {}, {}
 
     def node(key, title, count, source, condition, output, method):
         states[key] = dict(actions=title.split('|'), tip=[title.replace('|', ' и '), source, condition, output, method],
                            done=STAGES[:count], stage=STAGES[count] if count < 4 else '',
-                           owner='Фотоателье', wake='Следующий шаг сценария', owed=['альбом'],
-                           events={'Шаг': ['далее']}, checks={'Пустой ответ не попадает в альбом': True})
+                           owner='Сервис', wake='Следующий шаг сценария', owed=['комплект'],
+                           events={'Шаг': ['далее']}, checks={('Выдача только после приёмки' if review else 'Пустой ответ не попадает в комплект'): True})
 
     def edge(key, src, dst, label, effect):
         edges[key] = dict(src=src, dst=dst, event='Шаг', cases=['далее'], guard=label, priority=0,
-                          actor='Фотоателье', action=' и '.join(states[src]['actions']), label=label,
+                          actor='Сервис', action=' и '.join(states[src]['actions']), label=label,
                           effect=effect, proof=label, handoff=True, safe=True,
                           recovery='Вне сценария перезапуск не моделируется',
                           refs=[f'build_demo.py:{line_numbers[key]}:{line_numbers[key]}'])
 
-    node('start', 'Запросить снимок', 0, 'Заказ на снимок', 'Первый запрос', 'Ответ №1', 'Обращение к источнику')
+    if review:
+        node('prepare', 'Подготовить результат', 0, 'Заявка или замечание', 'Текущая версия', 'Результат для проверки', 'Подготовка или доработка')
+        node('check', 'Проверить', 1, 'Новая версия', 'Все условия выполнены?', 'Приёмка или замечание', 'Сверка с требованиями')
+        node('accept', 'Принять', 2, 'Проверка пройдена', 'Нет замечаний', 'Принятая версия', 'Фиксация решения')
+        node('end', 'Выдать результат', 3, 'Принятая версия', 'Доступ подтверждён', 'Результат выдан', 'Проверка доступа получателя')
+        edge('submit', 'prepare', 'check', 'Готово', 'Проверяем подготовленный результат.')
+        edge('approve', 'check', 'accept', 'Принято', 'Замечаний нет. Версию можно выдать.')
+        edge('give', 'accept', 'end', 'Доступ есть', 'Результат доступен получателю.')
+        edge('remark', 'check', 'prepare', 'Замечание', 'Обнаружен дефект. Нужна доработка и повторная проверка.')
+        states['check']['events']['Шаг'] = ['годно', 'дефект']
+        edges['approve']['cases'] = ['годно']
+        edges['remark']['cases'] = ['дефект']
+        stages = ['Подготовка', 'Проверка', 'Выдача']
+        for n in states.values():
+            count = len(n['done'])
+            n.update(done=stages[:count], stage=stages[count] if count < 3 else '', owed=['выдача'])
+        states['end'].update(terminal='goal', receipt='Доступ подтверждён', events={}, owed=[])
+        edges['give']['settled'] = ['выдача']
+        return dict(title='Замечание', states=states, edges=edges, starts=['prepare'], stages=stages,
+                    demo=['submit', 'remark'] * 2 + ['submit'], version='Учебная модель',
+                    scope='Одна проверка может вернуть результат на доработку.',
+                    human='Подать заявку', goal='Доступ к принятому результату',
+                    basis='Номер версии не влияет на выбор следующего действия.',
+                    coverage='Приёмка или обоснованное замечание при каждой проверке.',
+                    limits='Нет гарантии, что очередная правка устранит все дефекты.',
+                    observations='Сравнение двух проекций одного процесса.',
+                    target='Выдача результата', delta='Возвращаем одно допустимое правило перехода.',
+                    progress='Замечания могут возникать снова. Существует и путь к выдаче.',
+                    invariants=['Выдача только после приёмки'],
+                    exclude_future={'remark': dict(reason='Для сравнения считаем, что каждую версию принимают',
+                                                   risk='Скрыт законный возврат на доработку')})
+
+    node('start', 'Отправить запрос', 0, 'Заявка', 'Первый запрос', 'Ответ №1', 'Обращение к источнику')
     node('empty', 'Сохранить ответ №1', 1, 'Ответ №1', 'Файл пуст', 'Запись об отказе', 'Сохранение ответа')
-    edge('request', 'start', 'empty', 'Пусто', 'Ответ №1 получен, но в нём нет снимка.')
+    edge('request', 'start', 'empty', 'Пусто', 'Ответ №1 получен, но в нём нет результата.')
     if fixed:
         node('retry', 'Запросить заново', 1, 'Пустой ответ №1', 'Источник восстановился', 'Ответ №2', 'Повторное чтение у источника')
-        node('verify', 'Проверить снимок', 1, 'Ответ №2', 'Текущий заказ', 'Пригодный снимок', 'Проверка содержимого')
-        node('pair', 'Создать оригинал|Создать миниатюру', 2, 'Проверенный снимок', 'Одна версия', 'Комплект', 'Параллельная обработка')
-        node('save', 'Записать в альбом', 3, 'Оба файла', 'Дождаться обоих', 'Доступная запись', 'Запись и чтение')
-        node('end', 'Снимок доступен', 4, 'Альбом', 'Проверен доступ', 'Выдача', 'Чтение обоих файлов')
+        node('verify', 'Проверить ответ', 1, 'Ответ №2', 'Текущий заказ', 'Пригодный результат', 'Проверка содержимого')
+        node('pair', 'Подготовить файл|Подготовить описание', 2, 'Проверенный результат', 'Одна версия', 'Комплект', 'Параллельная обработка')
+        node('save', 'Выдать комплект', 3, 'Оба файла', 'Дождаться обоих', 'Доступная запись', 'Запись и чтение')
+        node('end', 'Комплект доступен', 4, 'Выдача', 'Проверен доступ', 'Выдача', 'Чтение обоих файлов')
         states['end'].update(terminal='goal', receipt='Оба файла доступны', events={}, owed=[])
         edge('back', 'empty', 'retry', 'Источник доступен', 'Источник восстановился. Пустой ответ не закрывает заказ.')
         edge('fresh', 'retry', 'verify', 'Ответ №2', 'Второй запрос принёс новый ответ. Проверяем содержимое.')
-        edge('valid', 'verify', 'pair', 'Снимок есть', 'Ответ №2 содержит снимок. Готовим оба файла одной версии.')
-        edge('join', 'pair', 'save', 'Оба готовы', 'Оригинал и миниатюра готовы. Можно сохранить комплект.')
-        edge('give', 'save', 'end', 'Доступ есть', 'Оригинал и миниатюра доступны в альбоме.')
-        edges['give']['settled'] = ['альбом']
+        edge('valid', 'verify', 'pair', 'Результат есть', 'Ответ №2 содержит результат. Готовим оба файла одной версии.')
+        edge('join', 'pair', 'save', 'Оба готовы', 'Файл и описание готовы. Можно сохранить комплект.')
+        edge('give', 'save', 'end', 'Доступ есть', 'Файл и описание доступны в комплекте.')
+        edges['give']['settled'] = ['комплект']
         trace = ['request', 'back', 'fresh', 'valid', 'join', 'give']
     else:
         node('read', 'Прочитать ответ №1', 1, 'Сохранённый ответ', 'Источник уже доступен', 'Старые данные', 'Чтение из памяти')
-        node('reject', 'Проверить вложение', 1, 'Ответ №1', 'Нужен снимок', 'Отказ', 'Проверка содержимого')
+        node('reject', 'Проверить вложение', 1, 'Ответ №1', 'Нужен результат', 'Отказ', 'Проверка содержимого')
         edge('back', 'empty', 'read', 'Источник доступен', 'Источник восстановился. Сервис снова открывает старый ответ.')
-        edge('old', 'read', 'reject', 'Ответ №1', 'В ответе №1 по-прежнему нет снимка.')
+        edge('old', 'read', 'reject', 'Ответ №1', 'В ответе №1 по-прежнему нет результата.')
         edge('repeat', 'reject', 'read', 'Снова пусто', 'Сервис вернулся к ответу №1. Новый запрос не отправлен.')
         trace = ['request', 'back'] + ['old', 'repeat'] * 3
 
@@ -53,35 +85,46 @@ def scenario(fixed):
                 starts=['start'], stages=STAGES, demo=trace, version='Учебная модель',
                 scope='Пустой ответ вызывает новый запрос после восстановления источника.' if fixed else
                       'Источник вернётся в строй. Что произойдёт с пустым ответом?',
-                human='Запросить снимок', goal='Оба файла доступны в альбоме',
+                human='Отправить запрос', goal='Получатель открыл оба файла',
                 basis='Один заказ, первый ответ пуст, источник восстановлен к следующему шагу.',
                 coverage='Сравнение двух правил повторной обработки одного отказа.',
                 limits='Новый запрос успешен, остальные операции завершаются. Другие сбои не моделируются.',
                 observations='Демонстрация на графе без обращения к реальному сервису.',
-                target='Получить снимок после временного сбоя.',
-                delta='Получен новый ответ.' if fixed else 'После отказа нужно заново запросить снимок.',
+                target='Получить результат после временного сбоя.',
+                delta='Получен новый ответ.' if fixed else 'После отказа нужно заново запросить результат.',
                 progress='Путь конечен при заданных допущениях.' if fixed else
                          'После трёх возвратов показ остановлен. У самого цикла нет выхода.',
-                invariants=['Пустой ответ не попадает в альбом'])
+                invariants=['Пустой ответ не попадает в комплект'])
 
 
 line_numbers = {line.strip().split("'")[1]: i for i, line in enumerate(Path(__file__).read_text().splitlines(), 1)
                 if line.strip().startswith("edge('")}
 data, reports, images = [], [], []
-for fixed in (False, True):
-    result, report = builder['analyze'](scenario(fixed), HERE)
+for index, model in enumerate([scenario(False), scenario(True), scenario(False, review=True)]):
+    result, report = builder['analyze'](model, HERE)
     assert not (result['issues'] or result['unsafe'] or result['unknown'])
-    assert ('start' in result['can']) == ('start' in result['must']) == fixed
+    entry = model['starts'][0]
+    assert (entry in result['can']) == (index != 0)
+    assert (entry in result['must']) == (index == 1)
+    if index == 2:
+        assert result['suffix']['must'] == result['reachable']
+        assert entry in result['suffix']['restore']['remark']['lost']
+        baseline = ['submit', 'approve', 'give']
+        state = entry
+        for key in baseline:
+            assert key in result['active'] and key not in model['exclude_future']
+            assert model['edges'][key]['src'] == state
+            state = model['edges'][key]['dst']
+        assert model['states'][state]['terminal'] == 'goal'
+        result['baseline'] = baseline
     data.append(result)
     reports.append(report)
     images.append([builder['svg'](result, mobile) for mobile in (False, True)])
 
-template = (ROOT / 'assets/view.html').read_text()
-template = template.replace('</style>', (HERE / 'compare.css').read_text() + '</style>')
-template = template.replace('\n camera()\n}', '\n compare()\n camera()\n}')
-template = template.replace('</script>', (HERE / 'compare.js').read_text() + '</script>')
-template = template.replace('Карта процесса', 'Фотоателье · Почему повтор не помогает')
+template = (HERE / 'player.html').read_text()
+template = template.replace('/*CSS*/', (HERE / 'compare.css').read_text())
+template = template.replace('/*JS*/', (HERE / 'compare.js').read_text())
 payload = builder['dump']([data, images]).replace('<', r'\u003c')
 (HERE / 'index.html').write_text(template.replace('/*DATA*/', payload))
-(HERE / 'map.svg').write_text(images[0][0])
+(HERE / 'map.svg').write_text(images[2][0])
 (HERE / 'report.md').write_text('\n\n---\n\n'.join(reports))

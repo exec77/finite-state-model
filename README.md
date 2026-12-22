@@ -8,16 +8,15 @@
 
 This Codex skill traces executable code to reconstruct an explicit state graph with source references. It checks event coverage, conflicting rules, missing handoffs, safety assertions and progress. It also generates a standalone interactive diagram. The bundled interface, skill instructions and reports are in Russian.
 
-[![Loop rereading the same empty response](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#overview)
+[![A review finding sends the result back for revision](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#remark)
 
-## Try the interactive demo
+## Three scenarios with Play
 
-[Open the demo](https://exec77.github.io/finite-state-model/demo/#overview). Both scenarios start with an empty response. The source then recovers.
+1. [Before the fix](https://exec77.github.io/finite-state-model/demo/#overview). The source recovers, but the process rereads the same empty response three times. The request count stays at one. Playback stops while the loop could continue forever.
+2. [After the fix](https://exec77.github.io/finite-state-model/demo/#recovery). A new request returns a usable response. Two parallel tasks prepare a file and its description for delivery.
+3. [Review finding](https://exec77.github.io/finite-state-model/demo/#remark). Press **Play**. Initially every review ends in acceptance. Then a single rule returns to the model. A legitimate finding sends the result back for revision. Delivery remains possible from all four states but is inevitable from only two, since revisions can repeat indefinitely. These counts describe graph states, not success probabilities.
 
-1. In **До исправления** (before the fix), press **Play**. The service reads the old response three times while the request count stays at one. Playback stops to illustrate a loop that could run forever.
-2. Select **После исправления** (after the fix) and press **Play** again. The service sends a fresh request, checks the second response and saves both the original and the thumbnail to the album.
-
-Hover, focus or tap a block for details. Use ⛶ to keep the overview fixed during playback. For offline use, extract the ZIP and open `demo/index.html`.
+Hover, focus or tap a step for details. Use ⛶ to keep the overview fixed. For offline use, open `demo/index.html` from the extracted archive.
 
 ## What happens after a failed handoff?
 
