@@ -35,7 +35,7 @@ def scenario(fixed, review=False):
         edge('remark', 'check', 'prepare', 'Замечание', 'Обнаружен дефект. Нужна доработка и повторная проверка.')
         states['check']['events']['Шаг'] = ['годно', 'дефект']
         edges['approve']['cases'] = ['годно']
-        edges['remark']['cases'] = ['дефект']
+        edges['remark'].update(cases=['дефект'], role='legal')
         stages = ['Подготовка', 'Проверка', 'Выдача']
         for n in states.values():
             count = len(n['done'])
@@ -107,6 +107,7 @@ for index, model in enumerate([scenario(False), scenario(True), scenario(False, 
     assert (entry in result['can']) == (index != 0)
     assert (entry in result['must']) == (index == 1)
     if index == 2:
+        assert result['suffix']['protected'] == ['remark']
         assert result['suffix']['must'] == result['reachable']
         assert entry in result['suffix']['restore']['remark']['lost']
         baseline = ['submit', 'approve', 'give']

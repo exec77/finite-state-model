@@ -351,6 +351,7 @@ const [data,images]=[
           "Пустой ответ не попадает в комплект"
         ]
       },
+      "baseline": null,
       "preflight": null,
       "regressions": [],
       "boundaries": null,
@@ -407,7 +408,7 @@ const [data,images]=[
         "repeat": "reject —repeat→ read —old→ reject"
       },
       "sha256": {
-        "build_demo.py": "d6f4e609d31199afe0d00b8bace76a7870d002595b9699dd6009ba1cb53519cb"
+        "build_demo.py": "72060dd0cd12bbedf438f5e55f89704346f95d24331a5cf1068be7957b540c35"
       }
     },
     {
@@ -782,6 +783,7 @@ const [data,images]=[
           "Пустой ответ не попадает в комплект"
         ]
       },
+      "baseline": null,
       "preflight": null,
       "regressions": [],
       "boundaries": null,
@@ -868,7 +870,7 @@ const [data,images]=[
       "witness": {},
       "loops": {},
       "sha256": {
-        "build_demo.py": "d6f4e609d31199afe0d00b8bace76a7870d002595b9699dd6009ba1cb53519cb"
+        "build_demo.py": "72060dd0cd12bbedf438f5e55f89704346f95d24331a5cf1068be7957b540c35"
       }
     },
     {
@@ -1076,7 +1078,8 @@ const [data,images]=[
             "recovery": "Вне сценария перезапуск не моделируется",
             "refs": [
               "build_demo.py:35:35"
-            ]
+            ],
+            "role": "legal"
           }
         },
         "starts": [
@@ -1115,6 +1118,11 @@ const [data,images]=[
           }
         }
       },
+      "baseline": [
+        "submit",
+        "approve",
+        "give"
+      ],
       "preflight": null,
       "regressions": [],
       "boundaries": null,
@@ -1166,7 +1174,15 @@ const [data,images]=[
             "gained": []
           }
         },
-        "issues": [],
+        "unclassified": [],
+        "last_exit": {},
+        "lost_can": [],
+        "protected": [
+          "remark"
+        ],
+        "issues": [
+          "Исключены восстановления или законные исходы ['remark']"
+        ],
         "unsafe": [],
         "drained": [
           "accept",
@@ -1184,7 +1200,7 @@ const [data,images]=[
         "check"
       ],
       "note": "Цикл",
-      "warning": false,
+      "warning": true,
       "active": [
         "approve",
         "give",
@@ -1223,13 +1239,8 @@ const [data,images]=[
         "submit": "prepare —submit→ check —remark→ prepare"
       },
       "sha256": {
-        "build_demo.py": "d6f4e609d31199afe0d00b8bace76a7870d002595b9699dd6009ba1cb53519cb"
-      },
-      "baseline": [
-        "submit",
-        "approve",
-        "give"
-      ]
+        "build_demo.py": "72060dd0cd12bbedf438f5e55f89704346f95d24331a5cf1068be7957b540c35"
+      }
     },
     {
       "model": {
@@ -1762,6 +1773,7 @@ const [data,images]=[
           ]
         }
       },
+      "baseline": null,
       "preflight": null,
       "regressions": [],
       "boundaries": null,
@@ -2526,6 +2538,7 @@ const [data,images]=[
           ]
         }
       },
+      "baseline": null,
       "preflight": null,
       "regressions": [],
       "boundaries": null,
@@ -2957,6 +2970,7 @@ const [data,images]=[
           "delta": "Раскрыть отправку.",
           "progress": "Два перехода до цели."
         },
+        "baseline": null,
         "preflight": null,
         "regressions": [],
         "boundaries": null,

@@ -10,6 +10,8 @@ This Codex skill traces executable code to reconstruct an explicit state graph w
 
 You can also [compare audit coverage across runs](#compare-audit-coverage-across-runs) and see when a previously checked branch disappears, even if the graph still gives the same answer.
 
+Use [a separate requirements file](#check-the-goal-against-the-requirements) to catch a mistaken delivery criterion or a recovery step that disappeared from the audit.
+
 [![A review finding sends the result back for revision](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#remark)
 
 ## Five scenarios with Play
@@ -166,6 +168,31 @@ Look for `removed_variants` and `removed_routes`. Both identify the missing case
 
 A matching example confirms only the annotated route. The analyst still needs to verify that the code can take it and that all relevant alternatives are covered.
 
+### Check the goal against the requirements
+
+A reader needs a catalogue and an index from the same edition. If the model also requires an extra file, delivery looks impossible from all four states. With the original requirements, the same graph guarantees delivery from all four.
+
+Use `--baseline` to supply a separate list of required outputs, the intended recipient and evidence for each recovery path. The report keeps both calculations so you can see which assumption changed the result.
+
+```bash
+T=$(mktemp -d)
+python3 -I scripts/check_baseline.py --examples "$T/input"
+for v in good extra cut mistaken omitted; do
+  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --baseline "$T/input/basis.json"
+done
+python3 -I scripts/compare.py "$T/good/analysis.json" "$T/omitted/analysis.json"
+```
+
+| Example | What to look for |
+|---|---|
+| `good` | A saved job reaches the editor after a restart. |
+| `extra` | The report identifies the unsupported requirement and compares both goals. |
+| `cut` | Removing the only recovery step cuts the number of states with guaranteed delivery from four to two. Restoring it brings the count back to four. |
+| `mistaken` | Three annotations agree that a field is missing. The saved record shows the field contains an empty slot. |
+| `omitted` | The model is renamed and a previously verified handoff disappears. The comparison lists it under `lost_evidence`. |
+
+The checker can also flag mixed versions visible before the overall system reports readiness and compare claims in each output with supplied facts. The analyst must verify the sources, the independence of the evidence and the actual handoff. See the [baseline guide in Russian](references/baseline.md).
+
 ### Run the sensitivity checks
 
 From the package root, run these checks with Python 3.9 or later.
@@ -176,6 +203,7 @@ python3 -I scripts/check_refinement.py
 python3 -I scripts/check_boundaries.py
 python3 -I scripts/check_preflight.py
 python3 -I scripts/check_followup.py
+python3 -I scripts/check_baseline.py
 ```
 
 These offline checks cover delivery, missed assignments, stale responses, refinement and recovery. The [parcel example](assets/locker.py) includes faulty and working variants. Follow the [reproduction steps](references/boundaries.md) to build all six models and compare each pair.

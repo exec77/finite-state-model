@@ -68,6 +68,18 @@ def compare(before, after):
         result['added_'+name] = [list(k) for k in sorted(b.keys()-a.keys())]
         result['changed_'+name] = [list(k) for k in sorted(a.keys() & b.keys())
             if json.dumps(a[k],sort_keys=True)!=json.dumps(b[k],sort_keys=True)]
+    def mechanisms(data):
+        return (data.get('baseline') or {}).get('mechanisms',{})
+    a,b=mechanisms(before),mechanisms(after)
+    result['removed_mechanisms']=sorted(a.keys()-b.keys())
+    result['added_mechanisms']=sorted(b.keys()-a.keys())
+    result['lost_evidence']=sorted(k for k in a if a[k]['status'] in ('blocked','traced')
+        and b.get(k,{}).get('status') not in ('blocked','traced'))
+    result['changed_mechanisms']=[dict(id=k,before=a[k]['status'],after=b[k]['status'])
+        for k in sorted(a.keys() & b.keys()) if a[k]!=b[k]]
+    if any((before.get('baseline') or {}).get(k)!=(after.get('baseline') or {}).get(k)
+           for k in ('recipient','parts')):
+        result['changed_goal']=True
     left, right = before.get('suffix'), after.get('suffix')
     if left and right:
         differences(left, right, 'conditional_')
@@ -87,9 +99,15 @@ if __name__ == '__main__':
     parser.add_argument('after', type=Path)
     args = parser.parse_args()
     def read(path):
-        return {d['model']['title']: d for d in json.loads(path.read_text(encoding='utf8'))}
+        data={}
+        for d in json.loads(path.read_text(encoding='utf8')):
+            key=d['model'].get('intent',d['model']['title'])
+            if key in data:
+                parser.error('Повтор намерения '+key)
+            data[key]=d
+        return data
     first, second = read(args.before), read(args.after)
-    changes = {k: compare(v, second[k]) if k in second else {'removed_model':True}
+    changes = {k: compare(v, second[k]) if k in second else {'removed_model':True,'removed_mechanisms':sorted((v.get('baseline') or {}).get('mechanisms',{}))}
                for k,v in first.items()}
     for k in sorted(second.keys()-first.keys()):
         changes[k] = {'added_model':True}
