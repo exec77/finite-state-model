@@ -24,33 +24,13 @@ The [print shop example](#check-recovery-evidence-together-with-the-refinement-t
 
 Hover, focus or tap a step for details. Use ⛶ to keep the overview fixed. For offline use, open `demo/index.html` from the extracted archive.
 
-## Does every state with pending work lead to success?
+## Version VIII
 
-**How one missing transition changes the conclusion.** A music sequencer can resume after a rest or delay playback again. In the full graph, success is possible from every state (**CAN 3/3**) and inevitable from only one (**MUST 1/3**). Removing the repeated delay makes the graph report **MUST 3/3**. The independent inventory preserves that branch and identifies where it disappeared during refinement.
+**Can every unfinished state reach a confirmed result, and must it do so?** Version VIII checks these questions separately. **CAN** means at least one path reaches the goal. **MUST** requires every permitted maximal path to reach it. A loop with an exit can satisfy CAN while failing MUST. A lawful cancellation counts separately from success.
 
-### Check the model against independent evidence
+Start with the recipient and the complete result they must accept. Refine each step until a crash could no longer hide a change in responsibility or effect. Then work backwards from the goal. The conditional calculation keeps states reached during earlier failures and limits only future transitions under the stated assumptions.
 
-1. Before modeling, identify the required deliverables, recipient and evidence of acceptance. Trace inputs, writes, wake-up triggers and outcomes in the source. Freeze the inventory with `scripts/convergence.py` and put the resulting identifier in the model’s `controls_id`.
-2. Pass the inventory with `--controls`. The builder checks transitions in both directions, boundaries at every level of refinement, permissions, outstanding obligations and acceptance of all parts from the same version. If the goal is ambiguous, compare alternative interpretations on the same transitions.
-3. Check `audit_status` and `independent_controls.findings` in `analysis.json`. Compare states outside MUST and paths to a cycle, dead end or legitimate stop in `convergence.strict` and `convergence.conditional`. The conditional calculation retains the consequences of earlier failures.
-
-| Status | Meaning |
-|---|---|
-| `checked_scope` | The declared scope passed the checks. Inevitable success is a separate result. |
-| `incomplete` | Evidence is missing or checks found gaps. The builder writes a report and exits with code 2. |
-| `graph_only` | The caller explicitly selected `--graph-only` for an intermediate calculation. |
-
-[Independent checks](references/convergence.md) also support code without transition tables. The analyst supplies branches and source ranges, as in the JavaScript parcel sorter example. For literal Python dictionaries the skill extracts transitions and triggers without executing the project. The analyst still verifies source coverage and the meaning of each condition.
-
-Run this example from the repository root. The final command intentionally exits with code 2. Compare `$T/full/report.md` and `$T/deep/report.md`.
-
-```sh
-T=$(mktemp -d)
-python3 -I scripts/check_convergence.py --examples "$T/input"
-python3 -I scripts/convergence.py "$T/input/controls.plan" "$T/input" "$T/frozen.json"
-python3 -I scripts/build.py "$T/input/full.model" "$T/input" "$T/full" --controls "$T/frozen.json"
-python3 -I scripts/build.py "$T/input/deep.model" "$T/input" "$T/deep" --controls "$T/frozen.json"
-```
+The builder can run on a model alone. For an [audit with source evidence](#check-recovery-evidence-together-with-the-refinement-tree), supply independent requirements with `--baseline` and the source inventory with `--scan`. Add `--previous` to compare runs. Check the coverage section of `report.md` before applying graph results to the implementation. A successful build alone leaves source coverage unproven.
 
 ## What happens after a failed handoff?
 
@@ -167,7 +147,7 @@ With a plan or an external scan, the builder writes `followup.json`. It links ea
 T=$(mktemp -d)
 python3 -I scripts/check_followup.py --examples "$T/input"
 for v in before after; do
-  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json" --graph-only
+  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json"
 done
 python3 -I scripts/compare.py "$T/before/analysis.json" "$T/after/analysis.json"
 ```
@@ -183,7 +163,7 @@ T=$(mktemp -d)
 python3 -I scripts/check_followup.py --examples "$T/input"
 for v in sample omitted; do
   python3 -I scripts/preflight.py "$T/input/$v.json" --root assets --scan "$T/input/scope.json" > "$T/$v-plan.json"
-  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json" --graph-only
+  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json"
 done
 python3 -I scripts/compare.py "$T/sample/analysis.json" "$T/omitted/analysis.json"
 ```
@@ -208,9 +188,9 @@ Run this example from the repository root. Each model includes a refinement tree
 T=$(mktemp -d)
 I="$T/input"
 python3 -I scripts/check_joint.py --examples "$I"
-python3 -I scripts/build.py "$I/good.json" assets "$T/good" --baseline "$I/basis.json" --scan "$I/scope.json" --graph-only
+python3 -I scripts/build.py "$I/good.json" assets "$T/good" --baseline "$I/basis.json" --scan "$I/scope.json"
 for v in wrong omitted extra cut claims; do
-  python3 -I scripts/build.py "$I/$v.json" assets "$T/$v" --baseline "$I/basis.json" --scan "$I/scope.json" --previous "$T/good/analysis.json" --graph-only
+  python3 -I scripts/build.py "$I/$v.json" assets "$T/$v" --baseline "$I/basis.json" --scan "$I/scope.json" --previous "$T/good/analysis.json"
 done
 python3 -I scripts/compare.py "$T/good/analysis.json" "$T/omitted/analysis.json"
 ```
@@ -237,7 +217,6 @@ python3 -I scripts/check_boundaries.py
 python3 -I scripts/check_preflight.py
 python3 -I scripts/check_followup.py
 python3 -I scripts/check_joint.py
-python3 -I scripts/check_convergence.py
 ```
 
 These offline checks cover delivery, missed assignments, stale responses, refinement and recovery. The [parcel example](assets/locker.py) includes faulty and working variants. Follow the [reproduction steps](references/boundaries.md) to build all six models and compare each pair.
@@ -261,7 +240,7 @@ Open a new Codex conversation in your project and ask:
 Run from the package root with a fresh output directory:
 
 ```bash
-python3 -I scripts/build.py assets/example.json assets output --graph-only
+python3 -I scripts/build.py assets/example.json assets output
 ```
 
 The [sample code](assets/example.py) and [input model](assets/example.json) describe a small photo workflow. All seven reachable states guarantee delivery under the sample assumptions. The builder reads referenced source files without executing them.

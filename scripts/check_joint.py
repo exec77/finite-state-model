@@ -201,18 +201,21 @@ for k in ('index','proof'):
 assert not run(m)['visibility']['mixed']
 print('OK старый согласованный комплект, оба порядка смешения, исчезновение видимой части')
 
-# One mechanical feed, with separate sensor and motor outcomes.
-def feed(stopped, measurement, allowed):
-    if measurement is None:
-        return 'inspect'
-    if measurement:
-        return 'record'
-    if not stopped:
-        return 'wait'
-    return 'advance' if allowed else 'hold'
+# Distinguish a known parent from an uncertain switch and an exhausted refusal.
+def resume(active, candidate, parent, temporary, changed, switched):
+    if not temporary:
+        return 'correct'
+    if switched is None:
+        return 'reconcile'
+    if switched:
+        return 'confirm'
+    if changed and parent==active and candidate!=active:
+        return 'assign'
+    return 'inspect'
 
-assert [feed(*args) for args in [(True,False,True),(True,None,True),(True,True,True),
-        (False,False,True),(True,False,False)]]==['advance','inspect','record','wait','hold']
+assert resume('a','b','a',True,True,False)=='assign'
+assert resume('a','b','a',True,True,None)=='reconcile'
+assert resume('a','b','a',False,True,False)=='correct'
 for cause in ('transient','terminal'):
     m=model()
     for cause_id in ('transient','terminal'):
@@ -224,7 +227,7 @@ for cause in ('transient','terminal'):
     reduced=run(m,prior=previous)
     assert reduced['losses']['removed_mechanism']==[cause]
     assert previous['can']==reduced['can'] and previous['must']==reduced['must']
-print('OK остановка, неизвестный эффект, разрешение и разные классы отказов')
+print('OK временная ошибка после смены настроек, неизвестное переключение и окончательный отказ различены')
 
 more=deepcopy(source)
 more['files'].append('other.py')

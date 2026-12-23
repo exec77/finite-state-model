@@ -423,44 +423,7 @@ const [data,images]=[
         "mixed": [],
         "gaps": []
       },
-      "coverage_status": "не установлено",
-      "audit_status": "graph_only",
-      "convergence": {
-        "strict": {
-          "obligations": [
-            "empty",
-            "read",
-            "reject",
-            "start"
-          ],
-          "outstanding": [
-            "empty",
-            "read",
-            "reject",
-            "start"
-          ],
-          "no_path": [
-            "empty",
-            "read",
-            "reject",
-            "start"
-          ],
-          "obligations_must": false,
-          "example": {
-            "prefix": [],
-            "start": "start",
-            "trail": [
-              "request",
-              "back",
-              "old",
-              "repeat"
-            ],
-            "end": "read",
-            "cycle_at": 2,
-            "reason": "цикл"
-          }
-        }
-      }
+      "coverage_status": "не установлено"
     },
     {
       "model": {
@@ -936,23 +899,7 @@ const [data,images]=[
         "mixed": [],
         "gaps": []
       },
-      "coverage_status": "не установлено",
-      "audit_status": "graph_only",
-      "convergence": {
-        "strict": {
-          "obligations": [
-            "empty",
-            "pair",
-            "retry",
-            "save",
-            "start",
-            "verify"
-          ],
-          "outstanding": [],
-          "no_path": [],
-          "obligations_must": true
-        }
-      }
+      "coverage_status": "не установлено"
     },
     {
       "model": {
@@ -1330,43 +1277,6 @@ const [data,images]=[
         "gaps": []
       },
       "coverage_status": "не установлено",
-      "audit_status": "graph_only",
-      "convergence": {
-        "strict": {
-          "obligations": [
-            "accept",
-            "check",
-            "prepare"
-          ],
-          "outstanding": [
-            "check",
-            "prepare"
-          ],
-          "no_path": [],
-          "obligations_must": false,
-          "example": {
-            "prefix": [],
-            "start": "prepare",
-            "trail": [
-              "submit",
-              "remark"
-            ],
-            "end": "prepare",
-            "cycle_at": 0,
-            "reason": "цикл"
-          }
-        },
-        "conditional": {
-          "obligations": [
-            "accept",
-            "check",
-            "prepare"
-          ],
-          "outstanding": [],
-          "no_path": [],
-          "obligations_must": true
-        }
-      },
       "baseline": [
         "submit",
         "approve",
@@ -2308,22 +2218,6 @@ const [data,images]=[
         "gaps": []
       },
       "coverage_status": "не установлено",
-      "audit_status": "graph_only",
-      "convergence": {
-        "strict": {
-          "obligations": [
-            "again",
-            "check",
-            "fix",
-            "pair",
-            "save",
-            "start"
-          ],
-          "outstanding": [],
-          "no_path": [],
-          "obligations_must": true
-        }
-      },
       "layers": [
         [
           "start"
@@ -2979,37 +2873,6 @@ const [data,images]=[
         "gaps": []
       },
       "coverage_status": "не установлено",
-      "audit_status": "graph_only",
-      "convergence": {
-        "strict": {
-          "obligations": [
-            "flag",
-            "lost",
-            "sent",
-            "start"
-          ],
-          "outstanding": [
-            "flag",
-            "lost",
-            "start"
-          ],
-          "no_path": [
-            "lost"
-          ],
-          "obligations_must": false,
-          "example": {
-            "prefix": [],
-            "start": "start",
-            "trail": [
-              "mark",
-              "crash"
-            ],
-            "end": "lost",
-            "cycle_at": null,
-            "reason": "тупик"
-          }
-        }
-      },
       "coarse": {
         "model": {
           "title": "Отправка до раскрытия",
@@ -3246,19 +3109,7 @@ const [data,images]=[
           "mixed": [],
           "gaps": []
         },
-        "coverage_status": "не установлено",
-        "audit_status": "graph_only",
-        "convergence": {
-          "strict": {
-            "obligations": [
-              "sent",
-              "start"
-            ],
-            "outstanding": [],
-            "no_path": [],
-            "obligations_must": true
-          }
-        }
+        "coverage_status": "не установлено"
       }
     }
   ],

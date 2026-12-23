@@ -51,8 +51,8 @@ python3 -I scripts/preflight.py "$MODEL" --scan "$OUT/scope.json" > "$OUT/covera
 ```sh
 T=$(mktemp -d)
 python3 -I scripts/check_preflight.py --examples "$T/input"
-python3 -I scripts/build.py "$T/input/history.json" assets "$T/history" --graph-only
-python3 -I scripts/build.py "$T/input/repeat-before.json" assets "$T/repeat" --graph-only
+python3 -I scripts/build.py "$T/input/history.json" assets "$T/history"
+python3 -I scripts/build.py "$T/input/repeat-before.json" assets "$T/repeat"
 ```
 
 Скрипт использует только учебные функции из пакета. В каталоге input также есть пары error, merge, parts и repeat с окончаниями -before и -after. Не переноси выводы этих контрольных примеров на произвольную реализацию.

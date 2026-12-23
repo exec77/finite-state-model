@@ -24,7 +24,7 @@ models = json.loads(Path('assets/example.json').read_text())
 models[0]['refinement'] = json.loads(Path('assets/refinement.json').read_text())
 Path(sys.argv[1]).write_text(json.dumps(models, ensure_ascii=False))
 PY
-python3 -I scripts/build.py "$T/model.json" assets "$T/result" --graph-only
+python3 -I scripts/build.py "$T/model.json" assets "$T/result"
 python3 -I scripts/check_refinement.py
 ```
 

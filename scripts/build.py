@@ -496,12 +496,6 @@ def analyze(m,root,source=None,baseline=None,previous=None):
     if previous is not None:
         result['losses']=controls['compare_scope'](previous,result)
     controls['conclude'](result,lines)
-    result['audit_status']='graph_only'
-    result['convergence']=runpy.run_path(str(HERE/'convergence.py'))['progress'](result)
-    for mode,row in result['convergence'].items():
-        lines.append(f"Граф · {mode} · состояний с долгом {len(row['obligations'])} · вне MUST {len(row['outstanding'])}")
-        if row.get('example'):
-            lines.append('Контрпример в графе · '+str(row['example']))
     return result, '\n\n'.join(lines)
 
 def svg(data,mobile=False):
@@ -550,9 +544,6 @@ def unique(pairs):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     for arg in ('model','root','out'):parser.add_argument(arg,type=Path)
-    mode=parser.add_mutually_exclusive_group()
-    mode.add_argument('--controls',type=Path)
-    mode.add_argument('--graph-only',action='store_true')
     parser.add_argument('--baseline',type=Path)
     parser.add_argument('--previous',type=Path)
     parser.add_argument('--scan',action='append',help='Independent scope JSON or prefix=scope.json')
@@ -589,18 +580,6 @@ if __name__=='__main__':
                 d.setdefault('losses',{}).update(removed_intents=removed,no_previous=key not in prior,run=lost)
                 reports[i]=reports[i].replace('Охват · представленные проверки пройдены','Охват · не установлено')
                 reports[i]='**Не установлено · требуется сверка проходов** · исчезнувшие намерения '+str(removed)+', потери по категориям '+str({k:len(v) for k,v in lost.items()})+' · см. analysis.json → losses.\n\n'+reports[i]
-    audit=runpy.run_path(str(HERE/'convergence.py'))
-    packet,errors=audit['load'](opt.controls,opt.root.resolve(),intents,[opt.model,opt.baseline,opt.previous])
-    for i,d in enumerate(result):
-        summary=audit['finish'](d,packet,errors,opt.graph_only,opt.root.resolve())
-        if d['audit_status']!='checked_scope':
-            reports[i]=reports[i].replace('Охват · представленные проверки пройдены','Охват · не установлено')
-        if packet and not d.get('baseline'):
-            reports[i]=reports[i].replace('Независимая опись не задана','См. отдельную опись --controls. Расширенный --baseline не задан.')
-            if d['audit_status']=='checked_scope':
-                reports[i]=reports[i].replace('Охват · не установлено','Охват · сверены заявленные границы')
-        reports[i]=summary+'\n\n'+reports[i]
-        print(d['audit_status'],d['independent_controls']['findings'][:3])
     out=opt.out;out.mkdir(parents=True,exist_ok=False)
     def write(name,x):(out/name).write_text(x,encoding='utf8')
     if any(d['preflight'] for d in result):
@@ -633,6 +612,3 @@ if __name__=='__main__':
         if d['preflight']:
             totals['plan_gaps'] = len(d['preflight']['gaps'])
         print(d['model']['title'],totals)
-
-    if any(d['audit_status']=='incomplete' for d in result):
-        raise SystemExit(2)
