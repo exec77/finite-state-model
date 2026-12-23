@@ -46,7 +46,7 @@ T=$(mktemp -d)
 python3 -I scripts/check_boundaries.py --examples "$T/input"
 for name in recovery merge review; do
   for variant in before after; do
-    python3 -I scripts/build.py "$T/input/$name-$variant.json" assets "$T/$name-$variant"
+    python3 -I scripts/build.py "$T/input/$name-$variant.json" assets "$T/$name-$variant" --graph-only
   done
   python3 -I scripts/compare.py "$T/$name-before/analysis.json" "$T/$name-after/analysis.json"
 done

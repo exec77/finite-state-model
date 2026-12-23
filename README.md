@@ -26,15 +26,31 @@ Hover, focus or tap a step for details. Use ⛶ to keep the overview fixed. For 
 
 ## Does every state with pending work lead to success?
 
-A music sequencer has a command to resume after a rest. What happens if the timer never fires? The [convergence check](references/convergence.md) shows how the result changes when the sequencer can wait forever.
+**How one missing transition changes the conclusion.** A music sequencer can resume after a rest or delay playback again. In the full graph, success is possible from every state (**CAN 3/3**) and inevitable from only one (**MUST 1/3**). Removing the repeated delay makes the graph report **MUST 3/3**. The independent inventory preserves that branch and identifies where it disappeared during refinement.
 
-1. Before building the graph, identify the recipient and the evidence of success. If a requirement is ambiguous, compare alternative goals on the same transitions.
-2. Supply an independent inventory with `--controls`. The builder flags missing transitions, edges without support in the inventory and working paths lost when future failures are excluded.
-3. Check `convergence` in `analysis.json`. **CAN** means at least one path reaches success. **MUST** means every permitted maximal execution reaches success. For states outside MUST, the report gives an example path to a cycle, a dead end or a legitimate stop without delivery.
+### Check the model against independent evidence
 
-The skill reads literal Python dictionaries of transitions and wake-up triggers without executing the project. For other implementations, the analyst supplies branches and source references. If the inventory lacks a trigger, check the code for other ways to resume work.
+1. Before modeling, identify the required deliverables, recipient and evidence of acceptance. Trace inputs, writes, wake-up triggers and outcomes in the source. Freeze the inventory with `scripts/convergence.py` and put the resulting identifier in the model’s `controls_id`.
+2. Pass the inventory with `--controls`. The builder checks transitions in both directions, boundaries at every level of refinement, permissions, outstanding obligations and acceptance of all parts from the same version. If the goal is ambiguous, compare alternative interpretations on the same transitions.
+3. Check `audit_status` and `independent_controls.findings` in `analysis.json`. Compare states outside MUST and paths to a cycle, dead end or legitimate stop in `convergence.strict` and `convergence.conditional`. The conditional calculation retains the consequences of earlier failures.
 
-Run `python3 -I scripts/check_convergence.py` from the repository root to try the sequencer and parcel sorter examples.
+| Status | Meaning |
+|---|---|
+| `checked_scope` | The declared scope passed the checks. Inevitable success is a separate result. |
+| `incomplete` | Evidence is missing or checks found gaps. The builder writes a report and exits with code 2. |
+| `graph_only` | The caller explicitly selected `--graph-only` for an intermediate calculation. |
+
+[Independent checks](references/convergence.md) also support code without transition tables. The analyst supplies branches and source ranges, as in the JavaScript parcel sorter example. For literal Python dictionaries the skill extracts transitions and triggers without executing the project. The analyst still verifies source coverage and the meaning of each condition.
+
+Run this example from the repository root. The final command intentionally exits with code 2. Compare `$T/full/report.md` and `$T/deep/report.md`.
+
+```sh
+T=$(mktemp -d)
+python3 -I scripts/check_convergence.py --examples "$T/input"
+python3 -I scripts/convergence.py "$T/input/controls.plan" "$T/input" "$T/frozen.json"
+python3 -I scripts/build.py "$T/input/full.model" "$T/input" "$T/full" --controls "$T/frozen.json"
+python3 -I scripts/build.py "$T/input/deep.model" "$T/input" "$T/deep" --controls "$T/frozen.json"
+```
 
 ## What happens after a failed handoff?
 
@@ -151,7 +167,7 @@ With a plan or an external scan, the builder writes `followup.json`. It links ea
 T=$(mktemp -d)
 python3 -I scripts/check_followup.py --examples "$T/input"
 for v in before after; do
-  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json"
+  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json" --graph-only
 done
 python3 -I scripts/compare.py "$T/before/analysis.json" "$T/after/analysis.json"
 ```
@@ -167,7 +183,7 @@ T=$(mktemp -d)
 python3 -I scripts/check_followup.py --examples "$T/input"
 for v in sample omitted; do
   python3 -I scripts/preflight.py "$T/input/$v.json" --root assets --scan "$T/input/scope.json" > "$T/$v-plan.json"
-  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json"
+  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json" --graph-only
 done
 python3 -I scripts/compare.py "$T/sample/analysis.json" "$T/omitted/analysis.json"
 ```
@@ -192,9 +208,9 @@ Run this example from the repository root. Each model includes a refinement tree
 T=$(mktemp -d)
 I="$T/input"
 python3 -I scripts/check_joint.py --examples "$I"
-python3 -I scripts/build.py "$I/good.json" assets "$T/good" --baseline "$I/basis.json" --scan "$I/scope.json"
+python3 -I scripts/build.py "$I/good.json" assets "$T/good" --baseline "$I/basis.json" --scan "$I/scope.json" --graph-only
 for v in wrong omitted extra cut claims; do
-  python3 -I scripts/build.py "$I/$v.json" assets "$T/$v" --baseline "$I/basis.json" --scan "$I/scope.json" --previous "$T/good/analysis.json"
+  python3 -I scripts/build.py "$I/$v.json" assets "$T/$v" --baseline "$I/basis.json" --scan "$I/scope.json" --previous "$T/good/analysis.json" --graph-only
 done
 python3 -I scripts/compare.py "$T/good/analysis.json" "$T/omitted/analysis.json"
 ```
@@ -245,7 +261,7 @@ Open a new Codex conversation in your project and ask:
 Run from the package root with a fresh output directory:
 
 ```bash
-python3 -I scripts/build.py assets/example.json assets output
+python3 -I scripts/build.py assets/example.json assets output --graph-only
 ```
 
 The [sample code](assets/example.py) and [input model](assets/example.json) describe a small photo workflow. All seven reachable states guarantee delivery under the sample assumptions. The builder reads referenced source files without executing them.

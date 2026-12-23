@@ -201,20 +201,18 @@ for k in ('index','proof'):
 assert not run(m)['visibility']['mixed']
 print('OK старый согласованный комплект, оба порядка смешения, исчезновение видимой части')
 
-# A loom may retry a stopped movement only with an unchanged pattern.
-def resume(pattern, loaded, transient, moved):
-    if not transient:
-        return 'correct'
-    if moved is None:
-        return 'reconcile'
-    if moved:
-        return 'confirm'
-    return 'assign' if pattern==loaded else 'inspect'
+# One mechanical feed, with separate sensor and motor outcomes.
+def feed(stopped, measurement, allowed):
+    if measurement is None:
+        return 'inspect'
+    if measurement:
+        return 'record'
+    if not stopped:
+        return 'wait'
+    return 'advance' if allowed else 'hold'
 
-assert resume('a','a',True,False)=='assign'
-assert resume('a','b',True,False)=='inspect'
-assert resume('a','a',True,None)=='reconcile'
-assert resume('a','a',False,False)=='correct'
+assert [feed(*args) for args in [(True,False,True),(True,None,True),(True,True,True),
+        (False,False,True),(True,False,False)]]==['advance','inspect','record','wait','hold']
 for cause in ('transient','terminal'):
     m=model()
     for cause_id in ('transient','terminal'):
@@ -226,7 +224,7 @@ for cause in ('transient','terminal'):
     reduced=run(m,prior=previous)
     assert reduced['losses']['removed_mechanism']==[cause]
     assert previous['can']==reduced['can'] and previous['must']==reduced['must']
-print('OK временный сбой, неизвестный эффект и окончательный отказ различены')
+print('OK остановка, неизвестный эффект, разрешение и разные классы отказов')
 
 more=deepcopy(source)
 more['files'].append('other.py')

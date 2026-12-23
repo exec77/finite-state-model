@@ -28,15 +28,31 @@
 
 ## Неизбежен ли успех из каждого состояния с незавершённой работой?
 
-У музыкального секвенсора есть команда продолжить мелодию после паузы. Но что произойдёт, если таймер не запустит эту команду? [Проверка сходимости](references/convergence.md) позволяет увидеть, как изменится результат, если ожидание может длиться бесконечно.
+**Как пропущенный переход меняет вывод.** Музыкальный секвенсор может возобновить мелодию после паузы или снова отложить её. В полном графе результат достижим из всех трёх состояний (**CAN 3/3**) и неизбежен только из одного (**MUST 1/3**). Если убрать ветвь повторной задержки, расчёт покажет **MUST 3/3**. Независимая опись сохраняет эту ветвь и показывает, где модель потеряла её при раскрытии.
 
-1. До построения графа зафиксируйте, кто должен получить результат и чем подтверждается успех. Если требование допускает разные трактовки, сравните их на одних переходах.
-2. Передайте независимую опись через `--controls`. Сборщик укажет пропущенные переходы, рёбра без подтверждения в описи и рабочие пути, которые исчезли при исключении будущих сбоев.
-3. Откройте раздел «Сходимость на графе» в `report.md`. **CAN** означает, что существует путь к успеху. **MUST** означает, что каждое допустимое максимальное исполнение достигает успеха. Для состояний вне MUST отчёт приводит пример пути до цикла, тупика или законной остановки без выдачи.
+### Как проверить полноту модели
 
-Скилл читает явно заданные словари переходов и источников запуска в Python без выполнения проекта. Для других реализаций аналитик указывает ветви и ссылки на код. Отсутствие источника запуска в описи требует проверки по коду.
+1. До построения графа выпишите из требований состав результата, получателя и подтверждение приёмки. В исходниках найдите входы, записи, источники запуска и допустимые исходы. Зафиксируйте опись через `scripts/convergence.py` и укажите полученный идентификатор в `controls_id` модели.
+2. Передайте опись через `--controls`. Сборщик сверит переходы в обе стороны, проверит границы каждого уровня дерева, полномочия, долги и подтверждение всех частей одной версии. Если критерий успеха спорный, сравните разные трактовки на тех же переходах.
+3. В `analysis.json` проверьте `audit_status` и `independent_controls.findings`. В `convergence.strict` и `convergence.conditional` сравните состояния вне MUST и пути до цикла, тупика или законной остановки. Условный расчёт сохраняет последствия прошлых сбоев.
 
-Запустите `python3 -I scripts/check_convergence.py` из корня репозитория, чтобы проверить примеры с секвенсором и сортировочным конвейером.
+| Статус | Как читать результат |
+|---|---|
+| `checked_scope` | Заявленные границы сверены. Неизбежность успеха проверяется отдельно. |
+| `incomplete` | Опись отсутствует или обнаружены пробелы. Сборщик сохраняет отчёт и возвращает код 2. |
+| `graph_only` | Явно выбран режим `--graph-only` для промежуточного расчёта. |
+
+[Правила независимой сверки](references/convergence.md) применимы и к коду без таблиц переходов. Для таких проектов аналитик указывает ветви и диапазоны исходников, как в примере сортировщика на JavaScript. Для явных словарей Python скилл извлекает переходы и источники запуска без выполнения проекта. Полноту выбора файлов и смысл условий проверяет аналитик.
+
+Запустите пример из корня репозитория. Последняя команда намеренно возвращает код 2. Сравните `$T/full/report.md` и `$T/deep/report.md`.
+
+```sh
+T=$(mktemp -d)
+python3 -I scripts/check_convergence.py --examples "$T/input"
+python3 -I scripts/convergence.py "$T/input/controls.plan" "$T/input" "$T/frozen.json"
+python3 -I scripts/build.py "$T/input/full.model" "$T/input" "$T/full" --controls "$T/frozen.json"
+python3 -I scripts/build.py "$T/input/deep.model" "$T/input" "$T/deep" --controls "$T/frozen.json"
+```
 
 ## Что происходит после неудачной передачи
 
@@ -153,7 +169,7 @@ cat "$T/coverage.json"
 T=$(mktemp -d)
 python3 -I scripts/check_followup.py --examples "$T/input"
 for v in before after; do
-  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json"
+  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json" --graph-only
 done
 python3 -I scripts/compare.py "$T/before/analysis.json" "$T/after/analysis.json"
 ```
@@ -169,7 +185,7 @@ T=$(mktemp -d)
 python3 -I scripts/check_followup.py --examples "$T/input"
 for v in sample omitted; do
   python3 -I scripts/preflight.py "$T/input/$v.json" --root assets --scan "$T/input/scope.json" > "$T/$v-plan.json"
-  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json"
+  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json" --graph-only
 done
 python3 -I scripts/compare.py "$T/sample/analysis.json" "$T/omitted/analysis.json"
 ```
@@ -194,9 +210,9 @@ python3 -I scripts/compare.py "$T/sample/analysis.json" "$T/omitted/analysis.jso
 T=$(mktemp -d)
 I="$T/input"
 python3 -I scripts/check_joint.py --examples "$I"
-python3 -I scripts/build.py "$I/good.json" assets "$T/good" --baseline "$I/basis.json" --scan "$I/scope.json"
+python3 -I scripts/build.py "$I/good.json" assets "$T/good" --baseline "$I/basis.json" --scan "$I/scope.json" --graph-only
 for v in wrong omitted extra cut claims; do
-  python3 -I scripts/build.py "$I/$v.json" assets "$T/$v" --baseline "$I/basis.json" --scan "$I/scope.json" --previous "$T/good/analysis.json"
+  python3 -I scripts/build.py "$I/$v.json" assets "$T/$v" --baseline "$I/basis.json" --scan "$I/scope.json" --previous "$T/good/analysis.json" --graph-only
 done
 python3 -I scripts/compare.py "$T/good/analysis.json" "$T/omitted/analysis.json"
 ```
@@ -255,7 +271,7 @@ bash install.sh
 Из корня пакета выполните команду с новым именем выходного каталога:
 
 ```bash
-python3 -I scripts/build.py assets/example.json assets output
+python3 -I scripts/build.py assets/example.json assets output --graph-only
 ```
 
 Пример содержит [исполняемый код](assets/example.py) и [его модель](assets/example.json). Сборщик читает ссылки на строки без запуска проекта. В примере из всех семи достижимых состояний выдача неизбежна при оговорённых допущениях.
