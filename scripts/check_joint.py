@@ -201,21 +201,20 @@ for k in ('index','proof'):
 assert not run(m)['visibility']['mixed']
 print('OK старый согласованный комплект, оба порядка смешения, исчезновение видимой части')
 
-# Distinguish a known parent from an uncertain switch and an exhausted refusal.
-def resume(active, candidate, parent, temporary, changed, switched):
-    if not temporary:
+# A loom may retry a stopped movement only with an unchanged pattern.
+def resume(pattern, loaded, transient, moved):
+    if not transient:
         return 'correct'
-    if switched is None:
+    if moved is None:
         return 'reconcile'
-    if switched:
+    if moved:
         return 'confirm'
-    if changed and parent==active and candidate!=active:
-        return 'assign'
-    return 'inspect'
+    return 'assign' if pattern==loaded else 'inspect'
 
-assert resume('a','b','a',True,True,False)=='assign'
-assert resume('a','b','a',True,True,None)=='reconcile'
-assert resume('a','b','a',False,True,False)=='correct'
+assert resume('a','a',True,False)=='assign'
+assert resume('a','b',True,False)=='inspect'
+assert resume('a','a',True,None)=='reconcile'
+assert resume('a','a',False,False)=='correct'
 for cause in ('transient','terminal'):
     m=model()
     for cause_id in ('transient','terminal'):
@@ -227,7 +226,7 @@ for cause in ('transient','terminal'):
     reduced=run(m,prior=previous)
     assert reduced['losses']['removed_mechanism']==[cause]
     assert previous['can']==reduced['can'] and previous['must']==reduced['must']
-print('OK временная ошибка после смены настроек, неизвестное переключение и окончательный отказ различены')
+print('OK временный сбой, неизвестный эффект и окончательный отказ различены')
 
 more=deepcopy(source)
 more['files'].append('other.py')

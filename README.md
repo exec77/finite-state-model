@@ -24,6 +24,18 @@ The [print shop example](#check-recovery-evidence-together-with-the-refinement-t
 
 Hover, focus or tap a step for details. Use ⛶ to keep the overview fixed. For offline use, open `demo/index.html` from the extracted archive.
 
+## Does every state with pending work lead to success?
+
+A music sequencer has a command to resume after a rest. What happens if the timer never fires? The [convergence check](references/convergence.md) shows how the result changes when the sequencer can wait forever.
+
+1. Before building the graph, identify the recipient and the evidence of success. If a requirement is ambiguous, compare alternative goals on the same transitions.
+2. Supply an independent inventory with `--controls`. The builder flags missing transitions, edges without support in the inventory and working paths lost when future failures are excluded.
+3. Check `convergence` in `analysis.json`. **CAN** means at least one path reaches success. **MUST** means every permitted maximal execution reaches success. For states outside MUST, the report gives an example path to a cycle, a dead end or a legitimate stop without delivery.
+
+The skill reads literal Python dictionaries of transitions and wake-up triggers without executing the project. For other implementations, the analyst supplies branches and source references. If the inventory lacks a trigger, check the code for other ways to resume work.
+
+Run `python3 -I scripts/check_convergence.py` from the repository root to try the sequencer and parcel sorter examples.
+
 ## What happens after a failed handoff?
 
 Imagine a service saves a reply with an empty attachment. The sender records success, but the recipient cannot use the file. Every retry reads the same saved reply. Even after the source recovers, nobody requests a fresh copy.
@@ -209,6 +221,7 @@ python3 -I scripts/check_boundaries.py
 python3 -I scripts/check_preflight.py
 python3 -I scripts/check_followup.py
 python3 -I scripts/check_joint.py
+python3 -I scripts/check_convergence.py
 ```
 
 These offline checks cover delivery, missed assignments, stale responses, refinement and recovery. The [parcel example](assets/locker.py) includes faulty and working variants. Follow the [reproduction steps](references/boundaries.md) to build all six models and compare each pair.

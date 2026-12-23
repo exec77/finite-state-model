@@ -124,7 +124,7 @@ def suffix_analysis(cuts, region, adj, goals, stops, active, path, paths):
                 rank=rank, blocked=blocked, restore=changes), lines
 
 
-def analyze(m,root,source=None,baseline=None,previous=None):
+def analyze(m,root,source=None,baseline=None,previous=None,contract=None):
     N=m['states']; E=m['edges']; starts=m['starts']
     check(starts and set(starts)<=N.keys(),'Проверьте входы')
     check(all(re.fullmatch('[a-zA-Z][a-zA-Z0-9_]*',s) for s in [*N,*E]),'ID')
@@ -495,6 +495,20 @@ def analyze(m,root,source=None,baseline=None,previous=None):
         result['baseline']=independent
     if previous is not None:
         result['losses']=controls['compare_scope'](previous,result)
+    proof=runpy.run_path(str(HERE/'convergence.py'))
+    overview=['## Сходимость на графе', 'Проверяются все достижимые состояния до успеха или законной остановки. Остановка не считается успехом.']
+    if contract is not None:
+        review=proof['inspect'](contract,root,globals(),result)
+        result['independent_controls']=review
+        overview.append('Независимые трактовки цели · '+str(review['targets']))
+        for finding in review['findings']:
+            overview.append('Сверка с исходниками · '+str(finding))
+        result['warning'] |= bool(review['findings'])
+    elif previous and 'independent_controls' in previous:
+        result['warning']=True
+        overview.append('Исчезла независимая проверка продолжений')
+    proof['convergence'](result,paths,adj,goals,stops,overview)
+    lines[1:1]=overview
     controls['conclude'](result,lines)
     return result, '\n\n'.join(lines)
 
@@ -544,6 +558,7 @@ def unique(pairs):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     for arg in ('model','root','out'):parser.add_argument(arg,type=Path)
+    parser.add_argument('--controls',type=Path)
     parser.add_argument('--baseline',type=Path)
     parser.add_argument('--previous',type=Path)
     parser.add_argument('--scan',action='append',help='Independent scope JSON or prefix=scope.json')
@@ -554,6 +569,10 @@ if __name__=='__main__':
     check(len({m['title'] for m in models})==len(models),'Повтор режима')
     intents=[m.get('intent',m['title']) for m in models]
     check(len(set(intents))==len(intents),'Повтор намерения')
+    contracts={}
+    if opt.controls:
+        contracts=json.loads(opt.controls.read_text(encoding='utf8'),object_pairs_hook=unique)
+        check(set(contracts)==set(intents) and all(isinstance(v,dict) for v in contracts.values()),'Нужны контроли каждого намерения')
     spec={}
     if opt.baseline:
         spec=json.loads(opt.baseline.read_text(encoding='utf8'),object_pairs_hook=unique)
@@ -567,7 +586,7 @@ if __name__=='__main__':
     result=[];reports=[];svgs=[]
     for m in models:
         key=m.get('intent',m['title'])
-        d,r=analyze(m,opt.root.resolve(),source,spec.get(key),prior.get(key))
+        d,r=analyze(m,opt.root.resolve(),source,spec.get(key),prior.get(key),contracts.get(key))
         result.append(d);reports.append(r);svgs.append([svg(d),svg(d,True)])
     if opt.previous:
         lost=runpy.run_path(str(HERE/'assurance.py'))['compare_runs'](prior.values(),result)
