@@ -124,7 +124,7 @@ def suffix_analysis(cuts, region, adj, goals, stops, active, path, paths):
                 rank=rank, blocked=blocked, restore=changes), lines
 
 
-def analyze(m,root,source=None,baseline=None):
+def analyze(m,root,source=None,baseline=None,previous=None):
     N=m['states']; E=m['edges']; starts=m['starts']
     check(starts and set(starts)<=N.keys(),'Проверьте входы')
     check(all(re.fullmatch('[a-zA-Z][a-zA-Z0-9_]*',s) for s in [*N,*E]),'ID')
@@ -183,10 +183,10 @@ def analyze(m,root,source=None,baseline=None):
             for ref in item.get('refs', []):
                 evidence(ref)
         preflight = runpy.run_path(str(HERE/'preflight.py'))['check_plan'](m, source, root, active, R)
-    audit = runpy.run_path(str(HERE/'baseline.py'))
-    control = audit['endpoint'](m,baseline,evidence) if baseline is not None else None
-    if control:
-        unknown.extend(control['errors'])
+    controls=runpy.run_path(str(HERE/'assurance.py'))
+    independent=controls['requirements'](m,baseline,evidence) if baseline is not None else None
+    scope_index=controls['snapshot'](m,source,preflight,active,paths)
+    versions=controls['visibility'](m,paths,adj)
     declared={s for s in R if N[s].get('terminal')=='goal' or N[s].get('delivered') is True}
     def same_version(s):
         versions = N[s].get('delivery_versions')
@@ -202,21 +202,13 @@ def analyze(m,root,source=None,baseline=None):
     stops={s for s in R if N[s].get('terminal')=='stop' and not N[s]['owed']}
     can, must, closed = outcomes(R, adj, goals, stops)
     rank = ranks(adj, goals, must)
-    if control:
-        accepted=set()
-        for s in declared:
-            n=N[s]
-            versions=n.get('delivery_versions',{})
-            if (n.get('access')=='recipient' and control['recipient'] and n.get('recipient')==control['recipient']
-                    and n.get('version') and n.get('receipt') and not n['owed']
-                    and set(n['done'])==set(m['stages']) and control['parts']
-                    and isinstance(versions,dict) and all(versions.get(k)==n['version'] for k in control['parts'])):
-                accepted.add(s)
-        c,u,_=outcomes(R,adj,accepted,stops)
-        control.update(goals=sorted(accepted),can=sorted(c),must=sorted(u))
-        if accepted!=goals:
-            control['errors'].append('Набор подтверждённых состояний цели отличается')
-            unknown.append('Цели по первичным требованиям и разметке расходятся')
+    if independent:
+        primary=controls['goals_for'](m,declared,independent)
+        pc,pu,_=outcomes(R,adj,primary,stops)
+        independent.update(goals=sorted(primary),can=sorted(pc),must=sorted(pu))
+        if primary!=goals:
+            independent['errors'].append('Точки выдачи по требованиям и модели различаются')
+        unknown.extend(independent['errors'])
     pending = {s for s in R if N[s].get('background')}
     finished = {s for s in goals|stops if N[s].get('terminal') and s not in pending}
     _, drained, _ = outcomes(R, adj, finished, set())
@@ -231,15 +223,9 @@ def analyze(m,root,source=None,baseline=None):
         bag.append(detail)
         if excluded and edge not in excluded and bag is not unknown:
             conditional['issues' if bag is issues else 'unsafe'].append(detail)
-    if control:
-        control['claims']=audit['claims'](baseline,m,active,paths,evidence)
-        for claim in control['claims']:
-            if claim['status']!='consistent':
-                msg='Сверка утверждения с фактом · '+str(claim)
-                if claim['status']=='contradiction':
-                    unsafe.append(msg)
-                else:
-                    unknown.append(msg)
+    for s in versions['mixed']:
+        flag(s,'одновременно показаны разные версии '+str(N[s]['visible_versions']),unsafe)
+    unknown.extend(versions['gaps'])
     for s,msg in gaps+conflicts:
         if s in R:flag(s,msg,issues)
     for s in sorted(R):
@@ -251,12 +237,6 @@ def analyze(m,root,source=None,baseline=None):
         elif n['owed']:flag(s,'не закрыты обязанности '+str(n['owed']),issues)
         if n.get('terminal') and s in pending:
             flag(s,'фоновая работа не завершена',issues)
-        visible=n.get('visible_versions')
-        if visible is not None:
-            if not isinstance(visible,dict) or not visible or any(not isinstance(v,str) or not v for v in visible.values()):
-                flag(s,'не установлены версии видимых результатов',unknown)
-            elif len(set(visible.values()))>1 or (n.get('version') and n['version'] not in visible.values()):
-                flag(s,'несовместимые видимые версии '+str(visible),unsafe)
         if s in unverified:
             flag(s,'доступ получателя не установлен',unknown)
         if s in declared-goals-unverified:
@@ -320,6 +300,20 @@ def analyze(m,root,source=None,baseline=None):
             back=walk([t],adj)
             if s in back:
                 loops[k]=route(s,[k]+back[s])
+    boundaries = None
+    if 'boundaries' in m or preflight is not None:
+        review = runpy.run_path(str(HERE/'boundaries.py'))['review']
+        boundaries = review(m, paths, active, evidence, preflight)
+        if preflight is not None:
+            runpy.run_path(str(HERE/'followup.py'))['finish'](preflight, boundaries)
+    if independent:
+        controls['reconcile'](m,baseline,independent,preflight,boundaries,paths,active,evidence)
+        for claim in independent['claims']:
+            if claim['status']=='contradiction':
+                message='Содержание расходится с фактом · '+str(claim)
+                unsafe.append(message)
+                if excluded:
+                    conditional['unsafe'].append(message)
     uncertain=any(E[k]['cases'] is None and E[k]['src'] in R for k in active) or not m.get('coverage')
     if not m.get('basis'):unknown.append('Обоснование конечности не установлено')
     if not m.get('coverage'):unknown.append('Полнота алфавита не установлена')
@@ -338,16 +332,13 @@ def analyze(m,root,source=None,baseline=None):
             lines.append('Показаны первые 20 из '+str(len(preflight['gaps']))+' · все ключи в analysis.json → preflight.gaps')
     elif 'boundaries' in m:
         lines.append('Независимый план проверок не задан. Охват смысловой разметки не установлен.')
-    if control:
-        lines += ['## Чувствительность к составу цели',
-                  'Получатель — '+str(control['recipient'])]+[
-                     k+' · '+str(v.get('basis'))+' · '+str(v.get('refs')) for k,v in control['parts'].items()]
-        lines.append('По внешней описи на том же графе · CAN '+str(len(control['can']))+
-                     ' · MUST '+str(len(control['must']))+' · отдельно от расчёта по модели.')
+    if independent:
+        lines+=['## Цель по отдельной описи','Получатель — '+str(independent['recipient'])]
+        for k,r in independent['parts'].items():
+            lines.append(k+' · '+str(r.get('basis'))+' · '+str(r.get('refs')))
+        lines.append(f'На тех же рёбрах по внешней цели · CAN {len(pc)} · MUST {len(pu)}.')
         for s in starts:
-            lines.append(s+' · CAN '+str(s in control['can'])+' · MUST '+str(s in control['must']))
-    else:
-        lines.append('Независимая сверка цели и механизмов не выполнена. Расчёт относится к заданной цели.')
+            lines.append(s+' · CAN '+status(s not in pc)+' · MUST '+status(s not in pu))
     lines+=['## Проверка конечного графа',
        'Граф конечен. Достаточность абстракции требует сверки с реализацией.',
        'Инварианты — '+', '.join(m['invariants']),
@@ -415,26 +406,21 @@ def analyze(m,root,source=None,baseline=None):
                     ('category','applies','basis','effect','next')))
     mismatch = inventory and inventory['mismatch']
     if suffix:
-        removed=set(excluded)
-        last={s:sorted(k for _,k in adj[s]) for s in sorted(R) if adj[s] and all(k in removed for _,k in adj[s])}
-        protected=sorted(k for k in removed if E[k].get('role') in ('recovery','legal','regression'))
-        unclassified=sorted(k for k in removed if E[k].get('role') not in ('failure','recovery','legal','regression'))
-        if unclassified:
-            lines.append('Роль исключаемых рёбер не установлена · '+str(unclassified))
-        suffix.update(unclassified=unclassified,last_exit=last, lost_can=sorted(can-set(suffix['can'])),protected=protected)
-        for state,keys in last.items():
-            lines.append('Удалён последний выход · '+path(state)+' · '+str(keys))
-        lines.append('Утратили путь к цели · '+str(suffix['lost_can']))
-        if protected:
-            conditional['issues'].append('Исключены восстановления или законные исходы '+str(protected))
-            lines.append('Условная гарантия требует пересмотра · '+conditional['issues'][-1])
-        if control:
-            kept=removed-set(protected)
-            for name,cuts in [('filtered',removed),('restored',kept)]:
-                c,u,_=outcomes(R,adj,set(control['goals']),stops,cuts)
-                control[name]=dict(can=sorted(c),must=sorted(u))
-                lines.append(('После исключений' if name=='filtered' else 'С возвратом защищённых рёбер')+
-                             ' по внешней цели · CAN '+str(len(c))+' · MUST '+str(len(u)))
+        cuts=set(m['exclude_future'])
+        protected={k for k in cuts if E[k].get('role') in ('recovery','legal','regression')}
+        last={s:sorted(k for _,k in adj[s]) for s in sorted(R) if adj[s] and all(k in cuts for _,k in adj[s])}
+        suffix.update(last_exit=last,lost_can=sorted(can-set(suffix['can'])),protected=sorted(protected),
+                      unclassified=sorted(k for k in cuts-protected if E[k].get('role')!='failure'))
+        for s,keys in last.items():
+            lines.append('Удалён последний выход · '+path(s)+' · '+str(keys))
+        lines.append('Утрата пути · '+str(suffix['lost_can'])+' · требуют проверки исключения '+
+                     str(suffix['protected']+suffix['unclassified']))
+        if independent:
+            for label,removed in [('filtered',cuts),('restored',cuts-protected)]:
+                c,u,_=outcomes(R,adj,primary,stops,removed)
+                independent[label]=dict(can=sorted(c),must=sorted(u))
+                lines.append(('После исключений' if label=='filtered' else 'С возвратом законных исходов и восстановлений')+
+                             f' по внешней цели · CAN {len(c)} · MUST {len(u)}.')
         for state in suffix['blocked']:
             if adj[state]:
                 conditional['issues'].append(path(state)+' · тупик после исключений')
@@ -448,16 +434,12 @@ def analyze(m,root,source=None,baseline=None):
                  'не установлено автоматическим расчётом. Нужна независимая сверка ветвей и принятия.'))
     refinement = None
     if 'refinement' in m:
-        audit = runpy.run_path(str(HERE/'refinement.py'))['audit']
-        refinement, details = audit(m, adj, paths, stops, dict(can=can, must=must, rank=rank),
+        check_tree = runpy.run_path(str(HERE/'refinement.py'))['audit']
+        refinement, details = check_tree(m, adj, paths, stops, dict(can=can, must=must, rank=rank),
                                     suffix, inventory, bool(issues or unsafe or unknown))
         lines += details
-    boundaries = None
-    if 'boundaries' in m or preflight is not None:
-        review = runpy.run_path(str(HERE/'boundaries.py'))['review']
-        boundaries = review(m, paths, active, evidence, preflight)
+    if boundaries is not None:
         if preflight is not None:
-            runpy.run_path(str(HERE/'followup.py'))['finish'](preflight, boundaries)
             titles = dict(unreviewed='Вне плана',incomplete='Не хватает данных',open='Открытый вопрос',
                           excluded='Исключено по основанию',blocked='Обнаружен разрыв',
                           traced='Действие прослежено',unknown='Не установлено')
@@ -469,9 +451,6 @@ def analyze(m,root,source=None,baseline=None):
                              ' случаев. Все основания в followup.json → limits.')
                 for limit in preflight['limits'][:8]:
                     lines.append(' · '.join(filter(None,limit['key']))+' — '+' / '.join(limit['reasons']))
-            lines.append('Совпали с ручной разметкой входа — '+str(sum(
-                v['status']=='matched' for v in preflight['variants']))+
-                '. Это не проверка фактической записи. Пробелов привязки и плана — '+str(len(preflight['gaps']))+'.')
             for row in boundaries['continuations']:
                 s = row['state']
                 calc = suffix or dict(can=can, must=must, drained=drained)
@@ -500,18 +479,6 @@ def analyze(m,root,source=None,baseline=None):
             for row in boundaries[key]:
                 where = path(row['state']) if row['state'] in paths else 'нет пути в разметке'
                 lines.append(' · '.join([title, row['case'], where, row['reason']]))
-    if control:
-        audit['inspect'](baseline,control,preflight,boundaries,evidence,E)
-        lines += ['## Независимая сверка механизмов',
-                  'Без разбора обработчиков — '+str(len(control['uncovered_handlers']))+
-                  '. Вариантов без внешней сверки — '+str(len(control['unmapped_cases']))+
-                  '. Это ограничения охвата. Состав описи и смысл записей устанавливает аналитик.']
-        for ident,item in control['mechanisms'].items():
-            lines.append(ident+' · '+item['status']+' · '+' / '.join(item['errors']))
-        for claim in control['claims']:
-            lines.append('Утверждение и факт · '+str(claim))
-        if not control['mechanisms']:
-            lines.append('Независимые механизмы не перечислены.')
     v=m.get('demoStart',starts[0]); check(v in starts,'demoStart')
     trace=m['demo']; frames=[v]
     for k in trace:
@@ -521,11 +488,15 @@ def analyze(m,root,source=None,baseline=None):
     note=('Выдача по модели' if v in goals else 'Выдача не подтверждена' if v in declared else 'Без выдачи' if v in stops else 'Цикл' if adj[v] else 'Тупик')
     check(all(isinstance(a,str) and a.strip() for n in N.values() for a in n['actions']),'Пустое действие')
     boundary_warning = boundaries and (boundaries['findings'] or boundaries['unknown'])
-    audit_warning = control and (not control['mechanisms'] or control['uncovered_handlers'] or
-        control['unmapped_cases'] or any(i['errors'] for i in control['mechanisms'].values()))
-    return dict(model=m,baseline=control,preflight=preflight,regressions=regressions,boundaries=boundaries,refinement=refinement,no_path=sorted(R-can),inventory=inventory,rank=rank,drained=sorted(drained),suffix=suffix,frames=frames,note=note,warning=bool(audit_warning or suffix.get('protected') or suffix.get('last_exit') or boundary_warning or issues or unknown or unsafe or mismatch or (refinement and refinement["gaps"])),
+    result=dict(model=m,preflight=preflight,regressions=regressions,boundaries=boundaries,refinement=refinement,no_path=sorted(R-can),inventory=inventory,rank=rank,drained=sorted(drained),suffix=suffix,frames=frames,note=note,warning=bool(boundary_warning or issues or unknown or unsafe or mismatch or (refinement and refinement["gaps"])),
         active=sorted(active),reachable=sorted(R),can=sorted(can),must=sorted(must),complete=sorted(closed),
-        issues=issues,unknown=unknown,unsafe=unsafe,witness=witness,loops=loops,sha256=hashes), '\n\n'.join(lines)
+        issues=issues,unknown=unknown,unsafe=unsafe,witness=witness,loops=loops,sha256=hashes,scope_index=scope_index,visibility=versions)
+    if independent:
+        result['baseline']=independent
+    if previous is not None:
+        result['losses']=controls['compare_scope'](previous,result)
+    controls['conclude'](result,lines)
+    return result, '\n\n'.join(lines)
 
 def svg(data,mobile=False):
     m=data['model']; N=m['states']; E=m['edges']
@@ -574,22 +545,41 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     for arg in ('model','root','out'):parser.add_argument(arg,type=Path)
     parser.add_argument('--baseline',type=Path)
+    parser.add_argument('--previous',type=Path)
     parser.add_argument('--scan',action='append',help='Independent scope JSON or prefix=scope.json')
     opt=parser.parse_args()
     source=runpy.run_path(str(HERE/'followup.py'))['load_scans'](opt.scan)
     models=json.loads(opt.model.read_text(encoding='utf8'),object_pairs_hook=unique)
     check(isinstance(models,list) and models,'Ожидается список режимов')
     check(len({m['title'] for m in models})==len(models),'Повтор режима')
-    controls=None
+    intents=[m.get('intent',m['title']) for m in models]
+    check(len(set(intents))==len(intents),'Повтор намерения')
+    spec={}
     if opt.baseline:
-        controls=json.loads(opt.baseline.read_text(encoding='utf8'),object_pairs_hook=unique)
-        ids=[m.get('intent',m['title']) for m in models]
-        check(isinstance(controls,dict) and len(ids)==len(set(ids)) and set(ids)==set(controls)
-              and all(isinstance(v,dict) for v in controls.values()),'Нужна отдельная опись для каждого намерения')
+        spec=json.loads(opt.baseline.read_text(encoding='utf8'),object_pairs_hook=unique)
+        check(set(spec)==set(intents) and all(isinstance(v,dict) for v in spec.values()),'Нужна опись каждого намерения')
+    prior={}
+    if opt.previous:
+        for old in json.loads(opt.previous.read_text(encoding='utf8'),object_pairs_hook=unique):
+            key=old['model'].get('intent',old['model']['title'])
+            check(key not in prior,'Повтор намерения в предыдущей проверке')
+            prior[key]=old
     result=[];reports=[];svgs=[]
     for m in models:
-        d,r=analyze(m,opt.root.resolve(),source,controls[m.get('intent',m['title'])] if controls else None)
+        key=m.get('intent',m['title'])
+        d,r=analyze(m,opt.root.resolve(),source,spec.get(key),prior.get(key))
         result.append(d);reports.append(r);svgs.append([svg(d),svg(d,True)])
+    if opt.previous:
+        lost=runpy.run_path(str(HERE/'assurance.py'))['compare_runs'](prior.values(),result)
+        removed=sorted(prior.keys()-set(intents))
+        for i,d in enumerate(result):
+            key=intents[i]
+            if removed or key not in prior or lost:
+                d['warning']=True
+                d['coverage_status']='не установлено'
+                d.setdefault('losses',{}).update(removed_intents=removed,no_previous=key not in prior,run=lost)
+                reports[i]=reports[i].replace('Охват · представленные проверки пройдены','Охват · не установлено')
+                reports[i]='**Не установлено · требуется сверка проходов** · исчезнувшие намерения '+str(removed)+', потери по категориям '+str({k:len(v) for k,v in lost.items()})+' · см. analysis.json → losses.\n\n'+reports[i]
     out=opt.out;out.mkdir(parents=True,exist_ok=False)
     def write(name,x):(out/name).write_text(x,encoding='utf8')
     if any(d['preflight'] for d in result):
@@ -597,7 +587,7 @@ if __name__=='__main__':
         for d in result:
             if d['preflight']:
                 plan=d['preflight']
-                work.append(dict(title=d['model']['title'], baseline=d['baseline'], summary=plan['summary'], variants=plan['variants'], limits=plan['limits'], gaps=plan['gaps'],
+                work.append(dict(title=d['model']['title'], baseline=d.get('baseline'), losses=d.get('losses'), summary=plan['summary'], variants=plan['variants'], limits=plan['limits'], gaps=plan['gaps'],
                                  followup=plan.pop('followup'), readers=plan.pop('readers'),
                                  continuations=d['boundaries']['continuations']))
         write('followup.json',dump(work))

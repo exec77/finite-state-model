@@ -1,6 +1,7 @@
 """Compare two local analysis.json files with matching model titles and stable IDs."""
 from pathlib import Path
 import argparse
+import runpy
 import json
 
 
@@ -68,18 +69,6 @@ def compare(before, after):
         result['added_'+name] = [list(k) for k in sorted(b.keys()-a.keys())]
         result['changed_'+name] = [list(k) for k in sorted(a.keys() & b.keys())
             if json.dumps(a[k],sort_keys=True)!=json.dumps(b[k],sort_keys=True)]
-    def mechanisms(data):
-        return (data.get('baseline') or {}).get('mechanisms',{})
-    a,b=mechanisms(before),mechanisms(after)
-    result['removed_mechanisms']=sorted(a.keys()-b.keys())
-    result['added_mechanisms']=sorted(b.keys()-a.keys())
-    result['lost_evidence']=sorted(k for k in a if a[k]['status'] in ('blocked','traced')
-        and b.get(k,{}).get('status') not in ('blocked','traced'))
-    result['changed_mechanisms']=[dict(id=k,before=a[k]['status'],after=b[k]['status'])
-        for k in sorted(a.keys() & b.keys()) if a[k]!=b[k]]
-    if any((before.get('baseline') or {}).get(k)!=(after.get('baseline') or {}).get(k)
-           for k in ('recipient','parts')):
-        result['changed_goal']=True
     left, right = before.get('suffix'), after.get('suffix')
     if left and right:
         differences(left, right, 'conditional_')
@@ -90,6 +79,7 @@ def compare(before, after):
     elif bool(left) != bool(right):
         result['conditional_not_comparable'] = ['suffix']
     result['paths'] = {s: after['witness'][s] for s in result['new_without_path']}
+    result.update(runpy.run_path(str(Path(__file__).with_name('assurance.py')))['compare_scope'](before,after))
     return result
 
 
@@ -111,4 +101,8 @@ if __name__ == '__main__':
                for k,v in first.items()}
     for k in sorted(second.keys()-first.keys()):
         changes[k] = {'added_model':True}
+    lost=runpy.run_path(str(Path(__file__).with_name('assurance.py')))['compare_runs'](first.values(),second.values())
+    if lost:
+        for record in changes.values():
+            record['run_losses']=lost
     print(json.dumps(changes, ensure_ascii=False, indent=2))

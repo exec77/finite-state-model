@@ -78,9 +78,9 @@ def review(model, paths, active, evidence, preflight=None):
         delivery = ', '.join(str(a['operation'])+' → '+str(a['recipient']) for a in actions)
         detail += ' · источник запуска — '+str(wake)+' · '+(delivery or 'нет прослеженного действия')
         continuations.append(dict(key=[kind,item['id'],item.get('variant','')], case=label,
-            state=s, prefix=prefix, branch=row['path'], owner=owner, wake=wake, inputs=inputs, actions=actions,
+            state=s, prefix=prefix, owner=owner, wake=wake, inputs=inputs, actions=actions,
+            branch=row['path'], independent_wake=row.get('independent_wake'),
             window=label.rsplit(' / ',1)[-1] if kind=='transfers' else 'entry',
-            independent_wake=row.get('independent_wake'),
             status=status, findings=findings[before[1]:], unknown=missing[before[0]:],
             detail=' → '.join(prefix)+' · '+s+' · '+str(owner)+' · '+detail))
 
@@ -354,7 +354,7 @@ def review(model, paths, active, evidence, preflight=None):
                     note(missing, label, 'нет подтверждённого нового назначения', s)
                 if last['dst']==s and last.get('operation') in ('assign','send'):
                     note(missing, label, 'не различены новая попытка и старое состояние', s)
-        record_result('retries',row,row,label,s,dict(outcome=outcome,failures=failures,record=row.get('record'),available=row.get('available'),
+        record_result('retries',row,row,label,s,dict(record=row.get('record'),outcome=outcome,failures=failures,available=row.get('available'),
                       permitted=row.get('permitted'),repeat_safe=row.get('repeat_safe'),refs=row.get('refs')),
                       actions,before,str(failures)+' · '+str([a['operation'] for a in actions]))
         checks.append(dict(case=label, state=s, detail=str(failures)+' → '+s))

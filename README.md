@@ -10,7 +10,7 @@ This Codex skill traces executable code to reconstruct an explicit state graph w
 
 You can also [compare audit coverage across runs](#compare-audit-coverage-across-runs) and see when a previously checked branch disappears, even if the graph still gives the same answer.
 
-Use [a separate requirements file](#check-the-goal-against-the-requirements) to catch a mistaken delivery criterion or a recovery step that disappeared from the audit.
+The [print shop example](#check-recovery-evidence-together-with-the-refinement-tree) shows how a graph can still guarantee delivery after the evidence for a handoff has disappeared.
 
 [![A review finding sends the result back for revision](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#remark)
 
@@ -168,30 +168,35 @@ Look for `removed_variants` and `removed_routes`. Both identify the missing case
 
 A matching example confirms only the annotated route. The analyst still needs to verify that the code can take it and that all relevant alternatives are covered.
 
-### Check the goal against the requirements
+### Check recovery evidence together with the refinement tree
 
-A reader needs a catalogue and an index from the same edition. If the model also requires an extra file, delivery looks impossible from all four states. With the original requirements, the same graph guarantees delivery from all four.
+Use `--baseline` for requirements and saved records gathered separately from the graph, `--scan` for the source inventory and `--previous` for a prior analysis. The [joint check](references/assurance.md) reports lost paths and gaps in coverage before the graph results. It distinguishes a complete earlier edition from mixed versions visible during an update.
 
-Use `--baseline` to supply a separate list of required outputs, the intended recipient and evidence for each recovery path. The report keeps both calculations so you can see which assumption changed the result.
+The [print shop controls](scripts/check_joint.py) exercise all three inputs. They include an incorrect record repeated in the annotations, a missing recipient acknowledgement and an update in both orders. Matching a sample alone cannot prove that the implementation takes that path.
+
+Run this example from the repository root. Each model includes a refinement tree. The first run establishes the reference handoff. The next five reuse the same source inventory and requirements.
 
 ```bash
 T=$(mktemp -d)
-python3 -I scripts/check_baseline.py --examples "$T/input"
-for v in good extra cut mistaken omitted; do
-  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --baseline "$T/input/basis.json"
+I="$T/input"
+python3 -I scripts/check_joint.py --examples "$I"
+python3 -I scripts/build.py "$I/good.json" assets "$T/good" --baseline "$I/basis.json" --scan "$I/scope.json"
+for v in wrong omitted extra cut claims; do
+  python3 -I scripts/build.py "$I/$v.json" assets "$T/$v" --baseline "$I/basis.json" --scan "$I/scope.json" --previous "$T/good/analysis.json"
 done
 python3 -I scripts/compare.py "$T/good/analysis.json" "$T/omitted/analysis.json"
 ```
 
-| Example | What to look for |
+| Case | What to look for |
 |---|---|
-| `good` | A saved job reaches the editor after a restart. |
-| `extra` | The report identifies the unsupported requirement and compares both goals. |
-| `cut` | Removing the only recovery step cuts the number of states with guaranteed delivery from four to two. Restoring it brings the count back to four. |
-| `mistaken` | Three annotations agree that a field is missing. The saved record shows the field contains an empty slot. |
-| `omitted` | The model is renamed and a previously verified handoff disappears. The comparison lists it under `lost_evidence`. |
+| `good` | After a timeout, the editor accepts the saved job. The handoff is `traced`. |
+| `wrong` | Three annotations omit a field that contains an empty slot. The sample still matches, but the independent check returns `unverified`. |
+| `omitted` | The model is renamed and the route annotation disappears. The graph still gives the same CAN and MUST results. The comparison lists `resume` under `lost_evidence`. |
+| `extra` | An unsupported requirement makes delivery look impossible. The original requirements still give CAN and MUST for all four states. |
+| `cut` | Filtering removes the only recovery step. Restoring it raises the number of states with guaranteed delivery from two to four. |
+| `claims` | The proof and index both show the wrong title under a valid evidence ID. Each output gets its own finding. |
 
-The checker can also flag mixed versions visible before the overall system reports readiness and compare claims in each output with supplied facts. The analyst must verify the sources, the independence of the evidence and the actual handoff. See the [baseline guide in Russian](references/baseline.md).
+Read `report.md` for the conclusions and `analysis.json` for the exact paths. The example deliberately leaves some source points unmapped, so even the successful handoff leaves overall coverage open. The [guide](references/assurance.md) also tests both orders of a partial update, tracking target, active and visible versions for each part.
 
 ### Run the sensitivity checks
 
@@ -203,7 +208,7 @@ python3 -I scripts/check_refinement.py
 python3 -I scripts/check_boundaries.py
 python3 -I scripts/check_preflight.py
 python3 -I scripts/check_followup.py
-python3 -I scripts/check_baseline.py
+python3 -I scripts/check_joint.py
 ```
 
 These offline checks cover delivery, missed assignments, stale responses, refinement and recovery. The [parcel example](assets/locker.py) includes faulty and working variants. Follow the [reproduction steps](references/boundaries.md) to build all six models and compare each pair.

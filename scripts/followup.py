@@ -9,6 +9,7 @@ def load_scans(files):
     if not files:
         return None
     points, signals, readers = {}, {}, {}
+    visited=set()
     for arg in files:
         prefix, sep, path = str(arg).partition('=')
         if not sep:
@@ -18,6 +19,8 @@ def load_scans(files):
         prefix = prefix.rstrip('/')+'/' if prefix else ''
         raw = json.loads(Path(path).read_text(encoding='utf8'))
         rows = raw['inventory'] if isinstance(raw,dict) else raw
+        if isinstance(raw,dict):
+            visited.update(prefix+f for f in raw.get('files',[]) if isinstance(f,str))
         for row in rows:
             key = prefix+row['ref'],row['symbol'],row['point']
             points[key] = dict(zip(('ref','symbol','point'),key))
@@ -32,7 +35,7 @@ def load_scans(files):
             for r in group:
                 readers.setdefault(key,{})[prefix+r['ref'],r['symbol'],r['condition']] = dict(r,ref=prefix+r['ref'])
         del rows, raw
-    return dict(inventory=list(points.values()), handlers=signals,
+    return dict(inventory=list(points.values()), handlers=signals, files=sorted(visited),
                 readers={k:list(v.values()) for k,v in readers.items()})
 
 
