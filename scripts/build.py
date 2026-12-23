@@ -178,11 +178,11 @@ def analyze(m,root,source=None):
         review = runpy.run_path(str(HERE/'inventory.py'))['review']
         inventory = review(m['inventory'], active, evidence)
     preflight = None
-    if 'audit_plan' in m or source is not None:
-        for item in m.get('audit_plan', []):
+    if 'audit_plan' in m or 'required_cases' in m or source is not None:
+        for item in m.get('audit_plan', []) + m.get('required_cases', []):
             for ref in item.get('refs', []):
                 evidence(ref)
-        preflight = runpy.run_path(str(HERE/'preflight.py'))['check_plan'](m, source)
+        preflight = runpy.run_path(str(HERE/'preflight.py'))['check_plan'](m, source, root, active, R)
     declared={s for s in R if N[s].get('terminal')=='goal' or N[s].get('delivered') is True}
     def same_version(s):
         versions = N[s].get('delivery_versions')
@@ -400,6 +400,11 @@ def analyze(m,root,source=None):
             summary = ', '.join(titles[k]+' — '+str(v) for k,v in preflight['summary'].items())
             lines += ['## Проверка продолжения работы', summary or 'Нет цепочек для сверки.',
                       'Совпадения имён полей требуют сверки с кодом. См. followup.json.']
+            if preflight['limits']:
+                lines.append('Продолжение не подтверждено для '+str(len(preflight['limits']))+
+                             ' случаев. Все основания в followup.json → limits.')
+                for limit in preflight['limits'][:8]:
+                    lines.append(' · '.join(filter(None,limit['key']))+' — '+' / '.join(limit['reasons']))
             for row in boundaries['continuations']:
                 s = row['state']
                 calc = suffix or dict(can=can, must=must, drained=drained)
@@ -504,7 +509,7 @@ if __name__=='__main__':
         for d in result:
             if d['preflight']:
                 plan=d['preflight']
-                work.append(dict(title=d['model']['title'], summary=plan['summary'],
+                work.append(dict(title=d['model']['title'], summary=plan['summary'], variants=plan['variants'], limits=plan['limits'], gaps=plan['gaps'],
                                  followup=plan.pop('followup'), readers=plan.pop('readers'),
                                  continuations=d['boundaries']['continuations']))
         write('followup.json',dump(work))

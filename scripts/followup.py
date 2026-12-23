@@ -24,6 +24,7 @@ def load_scans(files):
         hints = raw.get('signals', {}) if isinstance(raw,dict) else {}
         for key, row in hints.get('handlers', {}).items():
             signals[prefix+key] = dict(symbol=row['symbol'],
+                copied=row.get('copied',[]), cleared=row.get('cleared',[]),
                 fields={k:[prefix+x for x in refs] for k,refs in row['fields'].items()},
                 calls=[prefix+x for x in row['calls']],
                 exits=[[prefix+x,kind] for x,kind in row['exits']])
@@ -63,11 +64,20 @@ def outline(model, handlers, source):
             continue
         row.update(kind='exceptions', variant='', status='unreviewed')
         cases.append(row)
+    readers = source.get('readers',{})
+    guards = {name for name, group in readers.items() if any(r['condition'] for r in group)}
+    guard_counts = {name:sum(r['condition'] for r in readers[name]) for name in guards}
     for row in cases:
         fields = row.get('hints',{}).get('fields',{})
-        row['reader_fields'] = sorted(set(fields) & source.get('readers',{}).keys())
+        row['reader_fields'] = sorted(name for name in fields if readers.get(name))
+        row['guard_fields'] = sorted(guards.intersection(fields))
+        row['candidate_counts'] = {name:guard_counts[name] for name in row['guard_fields']}
+        hints = row.get('hints', {})
+        row['risk'] = ('retention_candidate' if hints.get('copied') and hints.get('cleared')
+                       else 'selection' if row['guard_fields'] else 'write' if fields else 'other')
     def priority(row):
-        return (not bool(row['reader_fields']), row.get('priority')!='write', row['id'])
+        return (['retention_candidate','selection','write','other'].index(row['risk']),
+                not bool(row['reader_fields']),row['id'])
     return sorted(cases, key=priority)
 
 
@@ -87,6 +97,14 @@ def finish(plan, boundaries):
             trace = outcomes[index]
             for f in trace['inputs'].get('filters', []):
                 f['shared_fields'] = sorted(set(f['when'] or {}) & set(row['reader_fields'])) if isinstance(f['when'],dict) else []
+        linked = {}
+        for index in matches:
+            for rule in outcomes[index]['inputs'].get('filters', []):
+                for name, refs in rule.get('condition_refs',{}).items():
+                    linked.setdefault(name,set()).update((rule['reader'],ref) for ref in refs)
+        row['unlinked_conditions'] = {name:count-len(linked.get(name,()))
+                                      for name,count in row['candidate_counts'].items()
+                                      if count>len(linked.get(name,()))}
         if row['status'] != 'pending':
             continue
         statuses = {outcomes[i]['status'] for i in matches}
@@ -98,3 +116,31 @@ def finish(plan, boundaries):
             row['status'] = 'traced'
     plan['dispositions'] = [[r['kind'],r['id'],r['variant'],r['status']] for r in plan['followup']]
     plan['summary'] = dict(Counter(x['status'] for x in plan['followup']))
+
+    limits = []
+    readers = plan['readers']
+    for row in plan['followup']:
+        traces = [outcomes[i] for i in row['checks']]
+        if any(t.get('retained_unassigned') for t in traces):
+            row['risk'] = 'retained_unassigned'
+        if row['status'] in ('excluded','traced'):
+            continue
+        reasons = [n['reason'] for t in traces for n in t['unknown']+t['findings']]
+        reasons += [error for v in plan.get('variants',[]) if v['key']==[row['kind'],row['id'],row['variant']]
+                    for error in v['errors']]
+        if not reasons:
+            reasons = [row.get('reason') or ('Сверить сохранённую запись с условиями отбора после перезапуска'
+                       if row.get('guard_fields') else 'Установить последствия выхода и источник нового назначения')]
+        # Index into readers instead of copying every same-name hit per handler.
+        candidates = {}
+        for field in row['unlinked_conditions']:
+            linked = {ref for t in traces for f in t['inputs'].get('filters',[])
+                      for ref in f.get('condition_refs',{}).get(field,[])}
+            for i, reader in enumerate(readers[field]):
+                if reader['condition'] and reader['ref'] not in linked:
+                    candidates[field] = i
+                    break
+        limits.append(dict(first_candidates=candidates, key=[row['kind'],row['id'],row['variant']], risk=row.get('risk'),
+                           status=row['status'], fields=row.get('guard_fields',[]), reasons=reasons))
+    limits.sort(key=lambda r:r['risk']!='retained_unassigned')
+    plan['limits'] = limits

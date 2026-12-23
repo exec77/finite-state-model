@@ -8,6 +8,8 @@
 
 This Codex skill traces executable code to reconstruct an explicit state graph with source references. It checks event coverage, conflicting rules, missing handoffs, safety assertions and progress. It also generates a standalone interactive diagram. The bundled interface, skill instructions and reports are in Russian.
 
+You can also [compare audit coverage across runs](#compare-audit-coverage-across-runs) and see when a previously checked branch disappears, even if the graph still gives the same answer.
+
 [![A review finding sends the result back for revision](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#remark)
 
 ## Five scenarios with Play
@@ -141,6 +143,28 @@ python3 -I scripts/compare.py "$T/before/analysis.json" "$T/after/analysis.json"
 ```
 
 Check `followup_changes` for the two records that move from `blocked` to `traced`. The [follow-up guide](references/followup.md) also explains how to distinguish a pending receipt from a final refusal, preserve existing obligations after temporary failures stop, and check background cleanup without another request.
+
+### Compare audit coverage across runs
+
+An audit can miss a branch while the graph still has exactly the same states, edges and delivery guarantees. In this example, the second audit drops the recovery path for a job that has already started. The job still appears in the graph.
+
+```bash
+T=$(mktemp -d)
+python3 -I scripts/check_followup.py --examples "$T/input"
+for v in sample omitted; do
+  python3 -I scripts/preflight.py "$T/input/$v.json" --root assets --scan "$T/input/scope.json" > "$T/$v-plan.json"
+  python3 -I scripts/build.py "$T/input/$v.json" assets "$T/$v" --scan "$T/input/scope.json"
+done
+python3 -I scripts/compare.py "$T/sample/analysis.json" "$T/omitted/analysis.json"
+```
+
+Look for `removed_variants` and `removed_routes`. Both identify the missing case, `started`. The two graphs agree on where delivery is possible (CAN) and where it is inevitable (MUST). The comparison tells you which evidence to revisit.
+
+- **Check each route independently.** Define examples in `required_cases[].samples` before annotating the graph. The [variant checker](scripts/variants.py) compares the event order, saved fields, failure sequence and expected handoff. Optional file hashes tie configuration checks to a source snapshot.
+- **Find work left without an assignee.** In `followup.json`, start with `limits` and `unlinked_conditions`. Check the same saved record against every recovery filter. Verify who wakes up after a restart and who actually accepts the work.
+- **Test different event orders.** A late receipt after one request times out and a second reader replacing a pending marker require separate examples. For a recurring review finding, show a repeatable cycle across fresh versions or justify why the work must decrease.
+
+A matching example confirms only the annotated route. The analyst still needs to verify that the code can take it and that all relevant alternatives are covered.
 
 ### Run the sensitivity checks
 

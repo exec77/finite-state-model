@@ -1,15 +1,15 @@
 """Small in-memory fixture for interruption and selection checks."""
 
 
-def persist(started, complete, denied):
+def persist(started, complete, denied, ticket='sample'):
     try:
         if denied:
             raise ValueError()
         raise TimeoutError()
     except TimeoutError:
-        return dict(started=started, complete=complete, phase='waiting')
+        return dict(ticket=ticket, worker=None, started=started, complete=complete, phase='waiting')
     except ValueError:
-        return dict(started=started, complete=complete, phase='rejected')
+        return dict(ticket=ticket, worker=None, started=started, complete=complete, phase='rejected')
 
 
 def select(record, repair):

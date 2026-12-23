@@ -14,7 +14,7 @@ def handler_plan(rows):
             for r in rows if r['point'].startswith('ExceptHandler@')]
 
 
-def check_plan(model, independent=None):
+def check_plan(model, independent=None, root=None, active=None, reachable=None):
     source = independent if isinstance(independent,dict) else {}
     if source:
         independent = source['inventory']
@@ -78,6 +78,9 @@ def check_plan(model, independent=None):
                 if len(filters) != len(set(filters)) or set(filters) != set(target):
                     gap('расхождение фильтров '+point+' '+str(sorted(set(filters)^set(target))))
                 record = case.get('record', {})
+                for field in entry.get('absent_fields', []):
+                    if field in record:
+                        gap('ожидалось отсутствие поля '+field)
                 for field, value in entry.get('record', {}).items():
                     if field not in record or type(record[field]) != type(value) or record[field] != value:
                         gap('не воспроизведено поле '+field)
@@ -92,6 +95,11 @@ def check_plan(model, independent=None):
             for name in entry.get('absent', []):
                 if sources.get(name) != []:
                     gap('нужен контроль без '+name)
+    for req in model.get('required_cases', []):
+        if req['kind'] not in KINDS:
+            gaps.append(req['id']+' · неизвестный вид проверки')
+    variants = runpy.run_path(str(Path(__file__).with_name('variants.py')))['check'](
+        model, actual, seen, gaps, incomplete, root, active, reachable)
     pairs = {(kind, ident) for kind,ident,_ in seen}
     for kind, ident, variant in sorted(seen):
         if kind == 'transfers' and (kind,ident,variant) in actual and ('retries',ident,variant) not in seen:
@@ -109,15 +117,16 @@ def check_plan(model, independent=None):
         gaps.append('нет независимого перечня проверок')
     followup = runpy.run_path(str(Path(__file__).with_name('followup.py')))
     cases = followup['outline'](model, handlers, source)
-    return dict(followup=cases, readers=source.get('readers',{}), planned=len(expected), handlers=len(handlers), excluded=excluded,
+    return dict(variants=variants, followup=cases, readers=source.get('readers',{}), planned=len(expected), handlers=len(handlers), excluded=excluded,
                 incomplete=[list(k) for k in sorted(incomplete)], gaps=gaps)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('model', type=Path)
+    parser.add_argument('--root', type=Path)
     parser.add_argument('--scan', action='append', help='Independent inventory or dependency scan')
     args = parser.parse_args()
     source = runpy.run_path(str(Path(__file__).with_name('followup.py')))['load_scans'](args.scan)
     models = json.loads(args.model.read_text(encoding='utf8'))
-    print(json.dumps([check_plan(m, source) for m in models], ensure_ascii=False, indent=2))
+    print(json.dumps([check_plan(m, source, args.root) for m in models], ensure_ascii=False, indent=2))

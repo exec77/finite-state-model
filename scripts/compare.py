@@ -50,6 +50,24 @@ def compare(before, after):
             for k in sorted(previous.keys() | current.keys()) if previous.get(k)!=current.get(k)]
     elif (previous is None) != (current is None):
         result['followup_not_comparable'] = True
+    def coverage(data):
+        model = data.get('model', {})
+        variants = {}
+        for req in model.get('required_cases', []):
+            for variant in req.get('variants', []):
+                key = req['kind'],req['id'],variant
+                variants[key] = (req.get('samples',{}).get(variant),req.get('config'))
+        routes = {}
+        for kind,rows in model.get('boundaries',{}).items():
+            for case in rows:
+                key = kind,case['id'],case.get('variant','')
+                routes[key] = case
+        return variants, routes
+    for name, a, b in zip(('variants','routes'),coverage(before),coverage(after)):
+        result['removed_'+name] = [list(k) for k in sorted(a.keys()-b.keys())]
+        result['added_'+name] = [list(k) for k in sorted(b.keys()-a.keys())]
+        result['changed_'+name] = [list(k) for k in sorted(a.keys() & b.keys())
+            if json.dumps(a[k],sort_keys=True)!=json.dumps(b[k],sort_keys=True)]
     left, right = before.get('suffix'), after.get('suffix')
     if left and right:
         differences(left, right, 'conditional_')
@@ -71,6 +89,8 @@ if __name__ == '__main__':
     def read(path):
         return {d['model']['title']: d for d in json.loads(path.read_text(encoding='utf8'))}
     first, second = read(args.before), read(args.after)
-    if first.keys() != second.keys():
-        parser.error('Разные наборы моделей')
-    print(json.dumps({k: compare(v, second[k]) for k,v in first.items()}, ensure_ascii=False, indent=2))
+    changes = {k: compare(v, second[k]) if k in second else {'removed_model':True}
+               for k,v in first.items()}
+    for k in sorted(second.keys()-first.keys()):
+        changes[k] = {'added_model':True}
+    print(json.dumps(changes, ensure_ascii=False, indent=2))

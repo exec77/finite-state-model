@@ -48,6 +48,8 @@ def review(model, paths, active, evidence, preflight=None):
         owner, wake = states[s].get('owner'), states[s].get('wake')
         if not owner or not wake:
             note(missing, label, 'не установлен владелец или источник продолжения', s)
+        if row.get('continuity') is not None and row.get('independent_wake') is not True:
+            note(missing, label, 'не подтверждено самостоятельное пробуждение после перезапуска', s)
         if row.get('independent_wake') is False:
             note(missing, label, 'нужен контроль без соседней работы', s)
         debt = row.get('debt')
@@ -58,6 +60,17 @@ def review(model, paths, active, evidence, preflight=None):
                 note(missing, label, 'продолжение исключено из условного расчёта', s)
         if row.get('permanent') and row['path'][-1] in cuts:
             note(missing, label, 'постоянный отказ попал в исключения · проверить класс', s)
+        if preflight:
+            key = [kind,item['id'],item.get('variant','')]
+            window = label.rsplit(' / ',1)[-1] if kind=='transfers' else 'entry'
+            for variant in preflight.get('variants',[]):
+                if variant['key']!=key or window not in variant['expected_actions']:
+                    continue
+                expected = variant['expected_actions'][window]
+                if (not isinstance(expected,dict) or not expected.get('recipient') or not expected.get('operation')
+                        or not any(a.get('accepted') is True and all(a.get(k)==v for k,v in expected.items())
+                                   for a in actions)):
+                    note(missing,label,'не подтверждено ожидаемое продолжение и адресат',s)
         blocked = len(findings)>before[1]
         uncertain = len(missing)>before[0] or unverified(kind,item)
         status = 'unknown' if uncertain else 'blocked' if blocked else 'traced'
@@ -86,6 +99,17 @@ def review(model, paths, active, evidence, preflight=None):
             note(missing, label, 'не обоснован охват фильтров', s)
         if not states[s].get('wake') or not states[s].get('owner'):
             note(findings, label, 'нет самостоятельного подхвата', s)
+        retained = False
+        control = row.get('continuity')
+        if control is not None:
+            identity, worker = control.get('identity'), control.get('worker')
+            prior = control.get('prior')
+            if (not identity or not worker or identity == worker or identity not in record
+                    or worker not in record or prior in (None,'') or not row.get('debt')):
+                note(missing, label, 'нужны прежний ID, поля записи, исполнитель и долг', s)
+            else:
+                retained = (type(prior) is type(record[identity]) and prior == record[identity]
+                            and record[worker] in (None,''))
         matched, uncertain = [], False
         for rule in rules:
             tag = label+' / '+rule['id']
@@ -94,6 +118,25 @@ def review(model, paths, active, evidence, preflight=None):
             decision = dict(id=rule['id'], refs=rule.get('refs'), reader=rule.get('reader') or rule.get('refs'),
                             when=fields, outcome='unknown')
             decisions.append(decision)
+            if control is not None and not rule.get('reader'):
+                note(missing, tag, 'не назван читатель записи', s)
+            if rule.get('require_condition') and not preflight:
+                note(missing, tag, 'нет описи для сверки условия', s)
+            if preflight and isinstance(fields,dict):
+                hits = {}
+                for field in fields:
+                    for candidate in preflight['readers'].get(field, []):
+                        if not candidate['condition'] or candidate['symbol'] != rule.get('reader'):
+                            continue
+                        file, line, _ = candidate['ref'].rsplit(':',2)
+                        for ref in rule.get('refs', []):
+                            path, lo, hi = ref.rsplit(':',2)
+                            if path == file and int(lo) <= int(line) <= int(hi):
+                                hits.setdefault(field,[]).append(candidate['ref'])
+                                break
+                decision['condition_refs'] = hits
+                if rule.get('require_condition') and (not fields or set(hits)!=set(fields)):
+                    note(missing, tag, 'условие не совпало с читателем и диапазоном описи', s)
             if not isinstance(fields, dict) or any(not isinstance(v, list) or not v for v in fields.values()):
                 note(missing, tag, 'условие не представлено', s)
                 uncertain = True
@@ -127,6 +170,8 @@ def review(model, paths, active, evidence, preflight=None):
                     note(missing, tag, 'конец пути не подтверждает действие', s)
                 if last['dst'] == s and action == 'assign':
                     note(missing, tag, 'новое назначение не отличается от прежнего', s)
+        if retained and not matched and not uncertain:
+            note(missing if incomplete else findings, label, 'прежний ID без исполнителя и нового назначения', s)
         if len(matched) > 1:
             note(missing, label, 'сверить пересечение фильтров, порядок и дубли', s)
         if not matched and not uncertain:
@@ -138,6 +183,7 @@ def review(model, paths, active, evidence, preflight=None):
                            (' по полям '+', '.join(x['fields']) if x.get('fields') else '') for x in decisions)
         record_result('exceptions' if status=='exception' else 'transfers', item, row, label, s,
                       dict(record=record, filters=decisions, refs=row.get('refs')),actions,before,detail)
+        continuations[-1]['retained_unassigned'] = retained and not matched and not uncertain
 
     for op in spec.get('transfers', []):
         windows = op['windows']
@@ -213,7 +259,15 @@ def review(model, paths, active, evidence, preflight=None):
             a > b for a,b in zip(values, values[1:]))
         if not decreases:
             note(missing, label, 'нет строго убывающей натуральной меры на указанном пути', seq[0])
-        if concrete and seq[0] == seq[-1]:
+        if row.get('versions') is not None:
+            versions = row['versions']
+            if (len(versions)!=len(seq) or len(set(versions))!=len(seq)
+                    or not row.get('repeat_basis') or any(
+                    row.get('answers',{}).get(k,{}).get('version')!=v
+                    for k,v in zip(row['path'], versions[1:]))):
+                concrete = False
+                note(missing,label,'не обоснованы свежие ответы или повторяемость на следующей версии',seq[0])
+        if concrete and not unverified('reviews',row) and seq[0] == seq[-1]:
             note(findings, label, 'допустимый по разметке цикл '+str(row['path'])+
                  ' · открыты повторно '+str(sorted(reopened)), seq[0])
         elif not decreases and seq[0] != seq[-1]:

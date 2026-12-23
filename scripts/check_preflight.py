@@ -194,3 +194,35 @@ assert not plan['check_plan'](m)['gaps']
 del windows['after_effect']
 assert plan['check_plan'](m)['gaps']
 print('OK независимый перечень вариантов и окна передачи')
+
+for fixed in (False,True):
+    m=model('Два представления результата')
+    m['required_parts']=['screen','print']
+    m['states']['end'].update(version='v',delivery_versions={'screen':'v','print':'v'})
+    for part in m['required_parts']:
+        add(m,'artifacts',dict(id=part,version='v',start='start',path=['prepare','give'],
+            expected={'id':'proof','claim':'read'},observed={'id':'proof','claim':'read' if fixed else 'edit'},
+            recipient='Читатель',refs=['library.py:31:32'],basis='Источник допускает чтение',
+            recovery='used' if fixed else 'bypassed'))
+    d=test(m)
+    assert len(d['boundaries']['findings'])==(0 if fixed else 2)
+print('OK верная ссылка с неподтверждённым утверждением в двух представлениях')
+
+for reason in ('saved','candidate'):
+    for fixed in (False,True):
+        m=model('Подготовка')
+        m['states']['pending']=state('Ожидает подготовки',['book'])
+        edge(m,'save','start','pending')
+        record=dict(preparation=True,production=False,reason=reason)
+        if fixed:
+            edge(m,'resume','pending','ready',operation='assign')
+        filters=[dict(id='prepare',reader='select',refs=['library.py:20:28'],
+                      when=dict(preparation=[True],reason=[reason if fixed else 'ordinary']),
+                      action='assign',recipient='Составитель',path=['resume'])]
+        add(m,'exceptions',dict(id=reason,record=record,scope='Только подготовка',
+            start='start',path=['save'],filters=filters,refs=['library.py:20:28']),
+            record=record,filters=['prepare'])
+        d=test(m)
+        assert ('pending' in d['no_path'])!=fixed and ('pending' in d['must'])==fixed
+        assert d['preflight']['summary']==({'traced':1} if fixed else {'blocked':1})
+print('OK подхват намерения и исправление ссылки на неприемлемый источник без разрешения на выпуск')

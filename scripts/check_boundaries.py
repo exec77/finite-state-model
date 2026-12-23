@@ -158,6 +158,14 @@ for repair in (False, True):
     assert bool(d['boundaries']['findings']) != repair
     assert d['boundaries']['checks'][0]['reopened'] == ([] if repair else ['length'])
     if not repair:
+        review=m['boundaries']['reviews'][0]
+        review.update(versions=['one','two','three'],repeat_basis='Размеры вновь совпали, правило измерения неизменно')
+        answers['rotate']['version']='two'
+        answers['againSize']['version']='three'
+        assert run(m)['boundaries']['findings']
+        answers['againSize']['version']='two'
+        assert not run(m)['boundaries']['findings']
+        answers['againSize']['version']='three'
         unannotated = deepcopy(m)
         del unannotated['boundaries']
         assert any('length' in r['reopened'] for r in run(unannotated)['regressions'])
@@ -174,8 +182,8 @@ for reason in ('finalRefusal','parseFailure'):
     assert 'start' in run(m)['must']
 m = deepcopy(base)
 m['invariants'].append('Описание соответствует содержимому')
-for state in m['states'].values():
-    state['checks'][m['invariants'][-1]] = True
+for node in m['states'].values():
+    node['checks'][m['invariants'][-1]] = True
 m['states']['end']['checks'][m['invariants'][-1]] = False
 assert run(m)['unsafe'] and 'start' in run(m)['must']
 m['states']['end']['checks'][m['invariants'][-1]] = True
@@ -192,3 +200,44 @@ with TemporaryDirectory() as temp:
     assert len(draft['files']) == 3 and any(not x['candidates'] for x in draft['imports'])
     assert any(x['call']=='save' and x['handler']==4 for x in draft['candidates'])
 print('OK локальные зависимости, цикл импорта, запись из обработчика без исполнения')
+
+for fixed in (False,True):
+    m = recovery(True)
+    m['required_cases']=[]
+    m['audit_plan']=[]
+    del m['boundaries']['exceptions']
+    original=m['boundaries']['transfers'].pop()
+    for resource in ('shelf','label'):
+        op=deepcopy(original)
+        op.update(id=resource,variant='first')
+        sample={}
+        for point,case in op['windows'].items():
+            first = resource+point
+            src = 'restart_'+point
+            dst = 'held'+first
+            m['states'][dst] = deepcopy(m['states'][src])
+            m['states'][dst]['events']={}
+            branch(m,first,'start',dst,resource=resource)
+            actual=fixture['recover'](case['record'],fixed or resource=='shelf' or point!='before_send')
+            if actual:
+                branch(m,'resume'+first,dst,'check',operation=actual)
+            for choice in case['filters']:
+                choice['path']=['resume'+first]
+            case['path']=[first]
+            sample[point]=dict(path=[first],steps={first:dict(resource=resource)},record={'approved':True})
+            if not fixed and resource=='label' and point=='before_send':
+                case['filters']=[r for r in case['filters'] if r['id']!='held']
+        m['boundaries']['transfers'].append(op)
+        m['required_cases'].append(dict(kind='transfers',id=resource,variants=['first'],refs=refs,
+            samples={'first':sample}))
+        m['audit_plan'].append(dict(kind='transfers',id=resource,variant='first',refs=refs,
+            filters={p:[r['id'] for r in c['filters']] for p,c in op['windows'].items()}))
+        m['audit_plan'].append(dict(kind='retries',id=resource,variant='first',refs=refs,
+                                    open='Повтор проверяется отдельным примером'))
+    d=run(m)
+    assert all(v['status']=='matched' for v in d['preflight']['variants'])
+    assert d['preflight']['summary'].get('blocked',0)==int(not fixed)
+    assert ('heldlabelbefore_send' in d['no_path'])!=fixed
+    op['windows']['before_send']['path']=['shelfbefore_send']
+    assert run(m)['preflight']['variants'][1]['status']=='incomplete'
+print('OK независимые ресурсы, остановка до отправки и подмена соседним запросом')

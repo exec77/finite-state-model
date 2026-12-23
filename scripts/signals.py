@@ -17,17 +17,36 @@ def collect(tree, filename, writes, reads):
             handler = None
         if isinstance(node, ast.ExceptHandler):
             key = ref(node)+'#ExceptHandler@'+str(node.col_offset)
-            handler = writes[key] = dict(symbol=scope, fields=defaultdict(set), exits=[], calls=[])
+            handler = writes[key] = dict(symbol=scope, fields=defaultdict(set), exits=[], calls=[], copied=[], cleared=[])
         if handler is not None:
+            def hint(name, value):
+                if not name or not value:
+                    return
+                if isinstance(value, ast.Constant) and value.value in (None, ''):
+                    handler['cleared'].append(name)
+                if ((isinstance(value, ast.Name) and value.id == name)
+                    or (isinstance(value, ast.Attribute) and value.attr == name)
+                    or (isinstance(value, ast.Subscript) and field(value.slice) == name)
+                    or (isinstance(value, ast.Call) and isinstance(value.func, ast.Attribute)
+                        and value.func.attr == 'get' and value.args and field(value.args[0]) == name)):
+                    handler['copied'].append(name)
+            if isinstance(node, (ast.Assign, ast.AnnAssign)):
+                for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+                    if isinstance(target, ast.Subscript):
+                        hint(field(target.slice), node.value)
+                    elif isinstance(target, ast.Attribute):
+                        hint(target.attr, node.value)
             if isinstance(node, (ast.Return, ast.Raise, ast.Break, ast.Continue, ast.Pass)):
                 handler['exits'].append([ref(node), type(node).__name__])
             if isinstance(node, ast.Call):
                 handler['calls'].append(ref(node))
             if isinstance(node, ast.Dict):
-                for key in node.keys:
+                for key, value in zip(node.keys, node.values):
+                    hint(field(key), value)
                     if field(key):
                         handler['fields'][field(key)].add(ref(node))
             if isinstance(node, ast.keyword) and node.arg:
+                hint(node.arg, node.value)
                 handler['fields'][node.arg].add(ref(node))
         name = None
         if isinstance(node, ast.Subscript):
@@ -57,4 +76,4 @@ def index(writes, reads):
     keys = {k for row in writes.values() for k in row['fields']}
     return dict(handlers=writes, readers={
         key:[dict(ref=ref, symbol=symbol, condition=not other)
-             for other,ref,symbol in sorted(reads[key])] for key in sorted(keys)})
+             for other,ref,symbol in sorted(reads[key])] for key in sorted(keys | set(reads))})
