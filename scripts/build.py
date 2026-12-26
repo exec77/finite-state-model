@@ -545,9 +545,9 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     for arg in ('model','root','out'):parser.add_argument(arg,type=Path)
     parser.add_argument('--baseline',type=Path)
-    parser.add_argument('--parent',type=Path)
     parser.add_argument('--previous',type=Path)
     parser.add_argument('--scan',action='append',help='Independent scope JSON or prefix=scope.json')
+    parser.add_argument('--disclosure',type=Path)
     opt=parser.parse_args()
     source=runpy.run_path(str(HERE/'followup.py'))['load_scans'](opt.scan)
     models=json.loads(opt.model.read_text(encoding='utf8'),object_pairs_hook=unique)
@@ -581,25 +581,10 @@ if __name__=='__main__':
                 d.setdefault('losses',{}).update(removed_intents=removed,no_previous=key not in prior,run=lost)
                 reports[i]=reports[i].replace('Охват · представленные проверки пройдены','Охват · не установлено')
                 reports[i]='**Не установлено · требуется сверка проходов** · исчезнувшие намерения '+str(removed)+', потери по категориям '+str({k:len(v) for k,v in lost.items()})+' · см. analysis.json → losses.\n\n'+reports[i]
-    rounds=runpy.run_path(str(HERE/'rounds.py'))
-    parents={}
-    if opt.parent:
-        for old in json.loads(opt.parent.read_text(encoding='utf8'),object_pairs_hook=unique):
-            key=old['model'].get('intent',old['model']['title'])
-            check(key not in parents,'Повтор намерения родителя')
-            parents[key]=old
-        check(set(parents)==set(intents),'Сверьте намерения по уровням')
-    for i,d in enumerate(result):
-        key=intents[i]
-        d['review']=rounds['review'](d,spec.get(key),parents.get(key),globals(),opt.root.resolve())
-        if d['review']['next']:
-            d['coverage_status']='не установлено'
-            d['warning']=True
-            reports[i]=reports[i].replace('Охват · представленные проверки пройдены','Охват · не установлено')
-        reports[i]=rounds['headline'](d)+'\n\n'+reports[i]
+    book=json.loads(opt.disclosure.read_text(encoding='utf8'),object_pairs_hook=unique) if opt.disclosure else {}
+    pending=runpy.run_path(str(HERE/'disclosure.py'))['apply'](result,reports,book,opt.root,prior,walk)
     out=opt.out;out.mkdir(parents=True,exist_ok=False)
     def write(name,x):(out/name).write_text(x,encoding='utf8')
-    write('next.json',dump({k:d['review']['next'] for k,d in zip(intents,result)}))
     if any(d['preflight'] for d in result):
         work=[]
         for d in result:
@@ -609,6 +594,7 @@ if __name__=='__main__':
                                  followup=plan.pop('followup'), readers=plan.pop('readers'),
                                  continuations=d['boundaries']['continuations']))
         write('followup.json',dump(work))
+    write('next.json',dump([d['disclosure'] for d in result]))
     write('model.json',dump(models));write('analysis.json',dump(result))
     write('report.md','\n\n---\n\n'.join(reports))
     for j,x in enumerate(svgs):write(f'map-{j+1}.svg',x[0])
@@ -630,3 +616,8 @@ if __name__=='__main__':
         if d['preflight']:
             totals['plan_gaps'] = len(d['preflight']['gaps'])
         print(d['model']['title'],totals)
+
+    if pending:
+        print('Аудит не завершён · см. next.json и report.md')
+        if opt.disclosure:
+            raise SystemExit(2)

@@ -1,12 +1,12 @@
-# Finite State Model for Codex
+# Finite State Model for Codex · VIIIC
 
 **[▶ Open the interactive demo](https://exec77.github.io/finite-state-model/demo/#overview)**
 
 [Русский](README.ru.md) · [Download ZIP](https://github.com/exec77/finite-state-model/archive/refs/heads/main.zip) · [Example report](demo/report.md)
 
-**Can the system reach its goal? Must it get there? Will the result last?** These questions can have three different answers. A sensor can detect a pulse, wait forever in silence or lose its ready state after a reset.
+**What if a system records “sent” and stops before sending?** In the fifth Play scenario, one step splits into two. After a restart, the system skips a file the recipient never received. Delivery is possible, but no longer guaranteed.
 
-This Codex skill traces executable code and checks each active obligation on a shared state graph. The system’s requirements define success. A recipient, receipt, version or set of deliverables matters only when the requirements call for it. The skill produces an offline interactive map and a separately checkable certificate. The interface and reports are in Russian.
+This Codex skill traces executable code, checks a state graph for missing transitions and shows paths to dead ends or cycles. It generates an offline interactive map. The skill instructions, interface and reports are in Russian.
 
 [![A review finding sends the result back for revision](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#remark)
 
@@ -20,28 +20,27 @@ This Codex skill traces executable code and checks each active obligation on a s
 
 Hover, focus or tap a step for details. Use ⛶ to keep the overview fixed. For offline use, open `demo/index.html` from the extracted archive.
 
-## Version VIIIB · Check a claim from source to certificate
+## Version VIIIC · Finding an omitted outcome
 
-For each obligation, **CAN** asks whether some path reaches the goal from every state where it is active. **MUST** asks whether every permitted maximal path reaches it. An optional **preservation** check follows the result after success, until a specified event or indefinitely.
+VIIIC builds on VIII. For each active obligation, **CAN** asks whether a path reaches the complete result. **MUST** requires every permitted maximal path to reach it. A loop with an exit can pass the first check and fail the second.
 
-Start with a successful example and a near miss that differs in one fact. Build an inventory of behavior independently of the graph. Refine the process one level at a time, then compare exits, dead ends, cycles and guarantees against the previous level with `--parent`. The audit flags obligations the implementation has dropped or added and keeps the consequences of earlier failures when testing recovery assumptions.
+1. Before drawing the graph, define success and a near miss that differs in one condition. Inventory outcomes independently from source code.
+2. Expand one composite action at a time. Match source outcomes and transitions in both directions. Check both orders of concurrent events and rejection after partial success.
+3. Recompute guarantees from the bottom up after each step. Supply the previous `analysis.json` with `--previous`. Inspect `next.json` for lost outcomes, states affected by gaps and counterexamples.
 
-### Try the pulse example
+### Try it locally
 
-Run from the repository root with Python 3.9+ and Graphviz or the Node renderer described under [Install](#install). The inputs are the [claim](assets/pulse/claim.json), [graph](assets/pulse/graph.json) and [independent inventory](assets/pulse/inventory.json).
+After [installing the prerequisites](#install), run these commands from the repository root. The first creates a draft inventory. The second runs separate working and faulty examples.
 
 ```bash
-P=assets/pulse
 T=$(mktemp -d)
-python3 -I scripts/audit.py "$P/claim.json" "$P/graph.json" "$P/inventory.json" "$T/one"
-python3 -I scripts/kernel.py "$P/claim.json" "$P/graph.json" "$P/inventory.json" "$T/one/certificate.json"
+python3 -I scripts/disclosure.py assets example.py > "$T/draft.json"
+python3 -I scripts/check_disclosure.py
 ```
 
-Open `$T/one/index.html` for Play and `$T/one/report.md` for the verdicts. In this example, a pulse can arrive, but silence can continue forever. If silence ends, readiness becomes inevitable. A later reset can still remove it.
+Complete the draft using the [disclosure guide](references/disclosure.md) and pass it to `scripts/build.py` with `--disclosure`. Exit code 2 after report generation indicates an incomplete review. Without an inventory the builder still analyzes the graph. The analyst checks source scope, guard semantics and feasibility of paths in either case.
 
-The [standalone checker](scripts/kernel.py) verifies the certificate against the supplied inputs, including ranks and counterexample paths. A valid certificate can establish a failure. The analyst still needs to check whether the graph covers the code, whether each path can occur and whether the assumptions hold. See [the audit guide](references/universal.md) for `next.json`, sensitivity checks and follow-up rounds.
-
-The five Play scenarios above and the examples below use the compatible VIII and VIIIA workflow. Use `scripts/audit.py` for new VIIIB models and `scripts/build.py` for the earlier format.
+VIIIC uses `build.py`. The standalone certificate tools remain available in [version VIIIB](https://github.com/exec77/finite-state-model/tree/a26f2f76893d216063fe03eaacdf523a3dcdcf38).
 
 ## What happens after a failed handoff?
 
@@ -228,8 +227,7 @@ python3 -I scripts/check_boundaries.py
 python3 -I scripts/check_preflight.py
 python3 -I scripts/check_followup.py
 python3 -I scripts/check_joint.py
-python3 -I scripts/check_rounds.py
-python3 -I scripts/check_universal.py
+python3 -I scripts/check_disclosure.py
 ```
 
 These offline checks cover delivery, missed assignments, stale responses, refinement and recovery. The [parcel example](assets/locker.py) includes faulty and working variants. Follow the [reproduction steps](references/boundaries.md) to build all six models and compare each pair.
