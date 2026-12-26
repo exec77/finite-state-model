@@ -1,0 +1,13 @@
+{
+  "starts":["waiting"],
+  "claims":{"ready":{
+    "source":"Teaching requirement: detect the pulse, then retain readiness",
+    "active":["=","ready",false],
+    "goal":["=","ready",true],
+    "keep":["=","ready",true],
+    "yes":{"ready":true},
+    "near":{"ready":false},
+    "equivalent":[{"ready":true,"sample":7}]
+  }},
+  "exclude":{"silence":{"source":"Conditional experiment only","scope":"future samples","reason":"No more quiet intervals","violation":"Another quiet sample"}}
+}

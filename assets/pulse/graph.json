@@ -1,0 +1,11 @@
+{
+ "states":{
+   "waiting":{"label":"Ждать импульса","facts":{"ready":false},"actual":["ready"]},
+   "on":{"label":"Готовность подтверждена","facts":{"ready":true},"actual":[]}
+ },
+ "edges":{
+   "silence":{"src":"waiting","dst":"waiting","effect":"quiet","label":"Нет сигнала","external_failure":true},
+   "detect":{"src":"waiting","dst":"on","effect":"pulse","label":"Импульс"},
+   "clear":{"src":"on","dst":"waiting","effect":"reset","label":"Сброс"}
+ }
+}

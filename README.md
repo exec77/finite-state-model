@@ -4,13 +4,9 @@
 
 [Русский](README.ru.md) · [Download ZIP](https://github.com/exec77/finite-state-model/archive/refs/heads/main.zip) · [Example report](demo/report.md)
 
-**Can a workflow run forever even when every loop has an exit?** A photo processor may retry indefinitely while waiting for a signal. A successful trace shows that delivery is possible. It takes a separate check to establish that every permitted path reaches the recipient.
+**Can the system reach its goal? Must it get there? Will the result last?** These questions can have three different answers. A sensor can detect a pulse, wait forever in silence or lose its ready state after a reset.
 
-This Codex skill traces executable code to reconstruct an explicit state graph with source references. It checks event coverage, conflicting rules, missing handoffs, safety assertions and progress. It also generates a standalone interactive diagram. The bundled interface, skill instructions and reports are in Russian.
-
-You can also [compare audit coverage across runs](#compare-audit-coverage-across-runs) and see when a previously checked branch disappears, even if the graph still gives the same answer.
-
-The [print shop example](#check-recovery-evidence-together-with-the-refinement-tree) shows how a graph can still guarantee delivery after the evidence for a handoff has disappeared.
+This Codex skill traces executable code and checks each active obligation on a shared state graph. The system’s requirements define success. A recipient, receipt, version or set of deliverables matters only when the requirements call for it. The skill produces an offline interactive map and a separately checkable certificate. The interface and reports are in Russian.
 
 [![A review finding sends the result back for revision](demo/map.svg)](https://exec77.github.io/finite-state-model/demo/#remark)
 
@@ -24,13 +20,28 @@ The [print shop example](#check-recovery-evidence-together-with-the-refinement-t
 
 Hover, focus or tap a step for details. Use ⛶ to keep the overview fixed. For offline use, open `demo/index.html` from the extracted archive.
 
-## Version VIII
+## Version VIIIB · Check a claim from source to certificate
 
-**Can every unfinished state reach a confirmed result, and must it do so?** Version VIII checks these questions separately. **CAN** means at least one path reaches the goal. **MUST** requires every permitted maximal path to reach it. A loop with an exit can satisfy CAN while failing MUST. A lawful cancellation counts separately from success.
+For each obligation, **CAN** asks whether some path reaches the goal from every state where it is active. **MUST** asks whether every permitted maximal path reaches it. An optional **preservation** check follows the result after success, until a specified event or indefinitely.
 
-Start with the recipient and the complete result they must accept. Refine each step until a crash could no longer hide a change in responsibility or effect. Then work backwards from the goal. The conditional calculation keeps states reached during earlier failures and limits only future transitions under the stated assumptions.
+Start with a successful example and a near miss that differs in one fact. Build an inventory of behavior independently of the graph. Refine the process one level at a time, then compare exits, dead ends, cycles and guarantees against the previous level with `--parent`. The audit flags obligations the implementation has dropped or added and keeps the consequences of earlier failures when testing recovery assumptions.
 
-The builder can run on a model alone. For an [audit with source evidence](#check-recovery-evidence-together-with-the-refinement-tree), supply independent requirements with `--baseline` and the source inventory with `--scan`. Add `--previous` to compare runs. Check the coverage section of `report.md` before applying graph results to the implementation. A successful build alone leaves source coverage unproven.
+### Try the pulse example
+
+Run from the repository root with Python 3.9+ and Graphviz or the Node renderer described under [Install](#install). The inputs are the [claim](assets/pulse/claim.json), [graph](assets/pulse/graph.json) and [independent inventory](assets/pulse/inventory.json).
+
+```bash
+P=assets/pulse
+T=$(mktemp -d)
+python3 -I scripts/audit.py "$P/claim.json" "$P/graph.json" "$P/inventory.json" "$T/one"
+python3 -I scripts/kernel.py "$P/claim.json" "$P/graph.json" "$P/inventory.json" "$T/one/certificate.json"
+```
+
+Open `$T/one/index.html` for Play and `$T/one/report.md` for the verdicts. In this example, a pulse can arrive, but silence can continue forever. If silence ends, readiness becomes inevitable. A later reset can still remove it.
+
+The [standalone checker](scripts/kernel.py) verifies the certificate against the supplied inputs, including ranks and counterexample paths. A valid certificate can establish a failure. The analyst still needs to check whether the graph covers the code, whether each path can occur and whether the assumptions hold. See [the audit guide](references/universal.md) for `next.json`, sensitivity checks and follow-up rounds.
+
+The five Play scenarios above and the examples below use the compatible VIII and VIIIA workflow. Use `scripts/audit.py` for new VIIIB models and `scripts/build.py` for the earlier format.
 
 ## What happens after a failed handoff?
 
@@ -217,6 +228,8 @@ python3 -I scripts/check_boundaries.py
 python3 -I scripts/check_preflight.py
 python3 -I scripts/check_followup.py
 python3 -I scripts/check_joint.py
+python3 -I scripts/check_rounds.py
+python3 -I scripts/check_universal.py
 ```
 
 These offline checks cover delivery, missed assignments, stale responses, refinement and recovery. The [parcel example](assets/locker.py) includes faulty and working variants. Follow the [reproduction steps](references/boundaries.md) to build all six models and compare each pair.
